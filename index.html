@@ -1,0 +1,3335 @@
+<!-- © 2026 prepod_chemistry. Игра «Химические печати». Копирование и распространение без согласия автора запрещено. -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="author" content="prepod_chemistry">
+    <title>Химические печати — Сказочный 2.5D Квест</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Philosopher:wght@700&display=swap" rel="stylesheet">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1f140d;
+            font-family: 'Nunito', sans-serif;
+            color: #3a2312;
+        }
+        .font-fantasy {
+            font-family: 'Philosopher', serif;
+        }
+        #game-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #3b2618 0%, #170e08 100%);
+        }
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: default;
+            touch-action: none;
+        }
+        /* Тёплый пергамент, золото и резное дерево */
+        .fantasy-panel {
+            background: linear-gradient(180deg, #fff6de 0%, #f1d8a7 100%);
+            border: 3px solid #7d4e24;
+            box-shadow:
+                0 10px 28px rgba(24, 12, 4, 0.48),
+                inset 0 2px 0 rgba(255, 255, 255, 0.85),
+                inset 0 0 20px rgba(168, 114, 52, 0.22);
+            border-radius: 16px;
+            color: #3a2312;
+        }
+        .parchment-bar {
+            background: linear-gradient(180deg, #8c5527 0%, #522d12 100%);
+            border: 3px solid #e5b869;
+            box-shadow:
+                0 12px 30px rgba(20, 10, 2, 0.62),
+                inset 0 2px 2px rgba(255, 238, 198, 0.45);
+            border-radius: 18px;
+        }
+        .fantasy-btn {
+            background: linear-gradient(180deg, #f8c44f 0%, #cf7f17 100%);
+            border: 2.5px solid #6b390c;
+            color: #3b1d04;
+            border-radius: 12px;
+            transition: all 0.14s ease;
+            box-shadow: 0 4px 0 #6b390c, 0 8px 16px rgba(0,0,0,0.32);
+            cursor: pointer;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.45);
+        }
+        .fantasy-btn:hover {
+            background: linear-gradient(180deg, #ffd970 0%, #e09122 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #6b390c, 0 12px 20px rgba(0,0,0,0.35);
+        }
+        .fantasy-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #6b390c, 0 3px 8px rgba(0,0,0,0.3);
+        }
+        .inv-slot {
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            background: radial-gradient(circle at 30% 30%, #fff9e6 0%, #dfc08c 100%);
+            border: 3px solid #5e3512;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.3rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: inset 0 2px 6px rgba(72, 38, 12, 0.35), 0 3px 0 rgba(255,255,255,0.28);
+        }
+        @media (min-width: 640px) {
+            .inv-slot {
+                width: 76px;
+                height: 76px;
+                font-size: 2.65rem;
+            }
+        }
+        .inv-slot:hover {
+            border-color: #ffe082;
+            transform: translateY(-3px) scale(1.05);
+        }
+        .inv-slot.selected {
+            border-color: #ffe066;
+            background: radial-gradient(circle at center, #fffce6 0%, #f5b942 100%);
+            box-shadow: 0 0 18px rgba(255, 224, 102, 0.95), inset 0 0 8px rgba(255,255,255,0.85);
+            transform: translateY(-3px) scale(1.07);
+        }
+        .minimap-cell {
+            position: relative;
+            transition: all 0.18s ease;
+            cursor: pointer;
+            border: 2px solid #7d4e24;
+            border-radius: 10px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.25), 0 2px 4px rgba(0,0,0,0.25);
+        }
+        .minimap-cell:hover {
+            filter: brightness(1.12);
+            transform: scale(1.05);
+        }
+        .minimap-cell.current {
+            border-color: #ffe066;
+            box-shadow: 0 0 14px rgba(255, 208, 64, 0.95), inset 0 0 6px rgba(255,255,255,0.5);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.35); opacity: 1; }
+        }
+        .quest-dot { animation: pulseGlow 1.5s infinite; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up { animation: slideUp 0.22s ease-out forwards; }
+        .dialogue-choice {
+            text-align: left;
+            padding: 11px 16px;
+            font-size: 1rem;
+            line-height: 1.35;
+            font-weight: 800;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #fffdf5 0%, #f2d9a8 100%);
+            border: 2.5px solid #6e3f16;
+            color: #2b1504;
+            cursor: pointer;
+            transition: all 0.14s;
+            box-shadow: 0 3px 0 #6e3f16;
+        }
+        .dialogue-choice:hover {
+            background: linear-gradient(180deg, #ffecb0 0%, #f5b942 100%);
+            border-color: #6b390c;
+            transform: translateX(4px);
+        }
+        .touch-btn {
+            background: linear-gradient(180deg, rgba(255, 245, 220, 0.92) 0%, rgba(235, 201, 138, 0.92) 100%);
+            border: 2.5px solid #7d4e24;
+            color: #42240c;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.15rem;
+            box-shadow: 0 4px 10px rgba(42, 22, 8, 0.38);
+        }
+        .touch-btn:active {
+            background: #f5b942;
+            transform: scale(0.93);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Верхний левый HUD -->
+    <div class="fixed top-3 left-3 z-20 flex items-center gap-2">
+        <button id="menuBtn" class="fantasy-panel px-3 py-2 text-xs sm:text-sm font-extrabold text-[#4e2a0c] hover:scale-105 transition flex items-center gap-1.5" title="Открыть главное меню">
+            <span>☰</span>
+            <span class="hidden sm:inline">Меню</span>
+        </button>
+        <div class="fantasy-panel px-3.5 py-2 flex items-center gap-2.5">
+            <span class="text-2xl drop-shadow-sm">📜</span>
+            <div>
+                <h1 class="font-fantasy text-sm sm:text-base font-bold tracking-wide text-[#4e2a0c] leading-tight">
+                    Химические печати
+                </h1>
+                <div id="biomeSubtitle" class="text-[11px] uppercase tracking-wider font-extrabold text-[#a15c17]">
+                    Солнечный Лес
+                </div>
+            </div>
+        </div>
+        <button id="soundToggle" class="fantasy-panel px-3 py-2 text-lg hover:scale-105 transition" title="Включить/выключить звук">
+            🔊
+        </button>
+        <button id="codexBtn" class="fantasy-panel px-3 py-2 text-xs sm:text-sm font-extrabold text-[#4e2a0c] hover:scale-105 transition flex items-center gap-1.5" title="Справочник изученных веществ">
+            <span>📖</span>
+            <span class="hidden sm:inline">Справочник</span>
+        </button>
+        <button id="fullscreenBtn" class="fantasy-panel px-3 py-2 text-sm sm:text-base font-extrabold text-[#4e2a0c] hover:scale-105 transition" title="Во весь экран">
+            ⛶
+        </button>
+    </div>
+
+    <!-- Верхний правый HUD: Мини-карта 2x2 и Печати -->
+    <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
+        <div class="fantasy-panel p-3.5">
+            <div class="text-xs uppercase tracking-widest text-[#7d4e24] text-center mb-2 font-extrabold">
+                Карта сказки
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 w-48 sm:w-64" id="minimapGrid"></div>
+        </div>
+        <div class="fantasy-panel px-3.5 py-1.5 text-xs flex items-center gap-2 font-bold text-[#4e2a0c]">
+            <span>Печати:</span>
+            <span class="font-extrabold text-[#b85a0b] text-sm" id="hudSealsCount">0/4</span>
+            <span class="text-[#b5813d]">|</span>
+            <span>Названия тривиальных веществ:</span>
+            <span class="font-extrabold text-[#15803d] text-sm" id="hudChemCount">0/129</span>
+        </div>
+    </div>
+
+    <!-- Всплывающая реплика / подсказка -->
+    <div id="toastMsg" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none hidden">
+        <div class="fantasy-panel px-5 py-2.5 text-xs sm:text-sm font-extrabold text-[#3e220c] border-[#d98a2b] shadow-xl text-center max-w-md"></div>
+    </div>
+
+    <!-- Панель Инвентаря -->
+    <div id="inventoryBar" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 parchment-bar px-3 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2 sm:gap-3 max-w-[96vw] overflow-x-auto">
+        <div class="text-xs uppercase tracking-wider text-[#fff2c2] font-black mr-1 hidden sm:block drop-shadow">
+            Сумка:
+        </div>
+        <div id="invSlots" class="flex items-center gap-2 sm:gap-2.5 shrink-0"></div>
+        <div id="selectedItemLabel" class="text-sm text-[#fff9e0] ml-2 hidden md:block min-w-[175px] font-extrabold drop-shadow">
+            Ничего не выбрано
+        </div>
+    </div>
+
+    <!-- Диалоговое окно с большим анимированным портретом -->
+    <div id="dialogueBox" class="fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-30 w-[95%] max-w-2xl hidden">
+        <div class="fantasy-panel p-4 sm:p-5 flex flex-col sm:flex-row gap-3 sm:gap-4 items-center sm:items-stretch animate-slide-up max-h-[72vh] overflow-y-auto">
+            <div class="relative shrink-0 w-28 h-28 sm:w-32 sm:h-32 rounded-2xl border-[3px] border-[#8c5527] bg-gradient-to-b from-[#fff2c2] to-[#dbb06b] overflow-hidden shadow-inner flex items-center justify-center">
+                <canvas id="portraitCanvas" width="160" height="160" class="w-full h-full"></canvas>
+            </div>
+            <div class="flex-1 flex flex-col justify-between w-full">
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <h2 id="dialogueName" class="font-fantasy text-2xl font-bold text-[#421f04]">Шмыг</h2>
+                        <span id="dialogueRole" class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-[#e8c88c] border-2 border-[#7d4e24] text-[#3a1f08]">Лесной прихвостень</span>
+                    </div>
+                    <p id="dialogueText" class="text-base sm:text-lg font-extrabold text-[#291506] leading-relaxed mb-3.5">...</p>
+                </div>
+                <div class="flex flex-col gap-2" id="dialogueChoices"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Стартовый экран (Главное меню) -->
+    <div id="startScreen" class="fixed inset-0 z-40 flex items-center justify-center bg-[#21140b]/75 backdrop-blur-sm p-4">
+        <div class="fantasy-panel max-w-md w-full p-6 sm:p-7 text-center relative overflow-hidden">
+            <!-- Декоративный орнамент сверху -->
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#7d4e24] via-[#f5b942] to-[#7d4e24]"></div>
+
+            <div class="flex flex-col items-center mb-3">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#ffe58f] via-[#f5b942] to-[#b85a0b] border-[3px] border-[#6b390c] shadow-lg flex items-center justify-center text-4xl mb-2.5">
+                    📜
+                </div>
+                <h1 class="font-fantasy text-3xl sm:text-4xl font-bold text-[#421f04] tracking-wide drop-shadow-sm">
+                    Химические печати
+                </h1>
+                <div class="flex items-center gap-2 mt-1.5 w-40">
+                    <div class="h-0.5 flex-1 bg-gradient-to-r from-transparent to-[#b5813d]"></div>
+                    <span class="text-xs text-[#b85a0b]">✦</span>
+                    <div class="h-0.5 flex-1 bg-gradient-to-l from-transparent to-[#b5813d]"></div>
+                </div>
+            </div>
+
+            <div class="bg-[#fff9eb] border-2 border-[#d9b37c] rounded-2xl p-3.5 mt-3 mb-4 text-left shadow-inner">
+                <p class="text-sm font-extrabold text-[#4a260a] leading-snug text-center">
+                    Исследуй четыре биома, собирай и скрещивай предметы в сумке, помогай прихвостням и сдавай экзамен по тривиальным названиям, чтобы собрать все 4 Печати.
+                </p>
+            </div>
+
+            <div class="flex flex-col gap-2.5 mt-4">
+                <button id="continueBtn" class="hidden fantasy-btn px-6 py-3 font-fantasy text-xl font-bold tracking-wider w-full flex flex-col items-center leading-tight">
+                    <span>Продолжить</span>
+                    <span id="continueMeta" class="text-[11px] font-sans font-extrabold opacity-80"></span>
+                </button>
+                <button id="startBtn" class="fantasy-btn px-6 py-3.5 font-fantasy text-xl font-bold tracking-wider w-full">
+                    Играть
+                </button>
+                <button id="rulesBtn" class="fantasy-panel px-6 py-2.5 font-fantasy text-base font-bold text-[#4e2a0c] hover:scale-[1.02] transition w-full">
+                    📜 Правила
+                </button>
+            </div>
+            <div class="mt-4 pt-2 border-t border-[#d9b37c]/70 text-[11px] font-extrabold text-[#7d4e24]">
+                © 2026 prepod_chemistry. Все права защищены.
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно правил -->
+    <div id="rulesScreen" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#21140b]/75 backdrop-blur-sm p-4">
+        <div class="fantasy-panel max-w-md w-full p-6 sm:p-7 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#7d4e24] via-[#f5b942] to-[#7d4e24]"></div>
+            <h2 class="font-fantasy text-2xl sm:text-3xl font-bold text-[#421f04] mb-3">Правила игры</h2>
+            <div class="bg-[#fff9eb] border-l-4 border-[#d98a2b] p-3.5 rounded-r-xl mb-4 text-left shadow-inner">
+                <p class="text-sm font-extrabold text-[#381d08] leading-relaxed">
+                    Чтобы пройти игру, тебе нужно собрать печати всех четырёх биомов. А печати ты сможешь получить только тогда, когда выполнишь все задания.
+                </p>
+            </div>
+            <div class="grid grid-cols-1 gap-2.5 text-left mb-5">
+                <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-[#3b7a30] bg-gradient-to-r from-[#e3f5df] to-[#c9ecc2] shadow-sm transition hover:scale-[1.02]">
+                    <div class="w-11 h-11 rounded-xl bg-white/80 border-2 border-[#3b7a30] flex items-center justify-center text-2xl shrink-0 shadow-inner">🌳</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full bg-[#3b7a30] text-white text-[10px] font-black uppercase tracking-wider">Биом 1</span>
+                            <span class="font-fantasy text-lg font-bold text-[#1e4d16]">Лес</span>
+                        </div>
+                        <div class="text-xs sm:text-sm font-extrabold text-[#2b5e22]">Уровень ОГЭ</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-[#1f7a6f] bg-gradient-to-r from-[#dcf4f0] to-[#bceae3] shadow-sm transition hover:scale-[1.02]">
+                    <div class="w-11 h-11 rounded-xl bg-white/80 border-2 border-[#1f7a6f] flex items-center justify-center text-2xl shrink-0 shadow-inner">💧</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full bg-[#1f7a6f] text-white text-[10px] font-black uppercase tracking-wider">Биом 2</span>
+                            <span class="font-fantasy text-lg font-bold text-[#104740]">Болото</span>
+                        </div>
+                        <div class="text-xs sm:text-sm font-extrabold text-[#145950]">ЕГЭ, неорганическая химия</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-[#4749a6] bg-gradient-to-r from-[#e6e7fa] to-[#d0d2f7] shadow-sm transition hover:scale-[1.02]">
+                    <div class="w-11 h-11 rounded-xl bg-white/80 border-2 border-[#4749a6] flex items-center justify-center text-2xl shrink-0 shadow-inner">💎</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full bg-[#4749a6] text-white text-[10px] font-black uppercase tracking-wider">Биом 3</span>
+                            <span class="font-fantasy text-lg font-bold text-[#25276b]">Пещера</span>
+                        </div>
+                        <div class="text-xs sm:text-sm font-extrabold text-[#323480]">ЕГЭ, органическая химия</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-[#b8441e] bg-gradient-to-r from-[#fde8e1] to-[#fbd0c2] shadow-sm transition hover:scale-[1.02]">
+                    <div class="w-11 h-11 rounded-xl bg-white/80 border-2 border-[#b8441e] flex items-center justify-center text-2xl shrink-0 shadow-inner">🔥</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded-full bg-[#b8441e] text-white text-[10px] font-black uppercase tracking-wider">Биом 4</span>
+                            <span class="font-fantasy text-lg font-bold text-[#732309]">Вулкан</span>
+                        </div>
+                        <div class="text-xs sm:text-sm font-extrabold text-[#8a2e10]">Олимпиадный уровень</div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="closeRulesBtn" class="fantasy-btn px-8 py-3.5 font-fantasy text-xl font-bold tracking-wider w-full">
+                Понятно
+            </button>
+            <div class="mt-3 pt-3 border-t border-[#d9b37c] flex flex-col items-center gap-2">
+                <button id="resetSaveBtn" class="text-xs font-extrabold text-[#991b1b] hover:underline">
+                    🗑️ Сбросить сохранение
+                </button>
+                <div id="resetConfirmBox" class="hidden w-full bg-[#fef2f2] border border-[#f87171] rounded-xl p-2.5 text-center">
+                    <div class="text-xs font-extrabold text-[#7f1d1d] mb-2">Точно удалить весь прогресс и начать заново?</div>
+                    <div class="flex gap-2 justify-center">
+                        <button id="resetYesBtn" class="px-3 py-1 rounded-lg bg-[#dc2626] text-white text-xs font-extrabold">Да, сбросить</button>
+                        <button id="resetNoBtn" class="px-3 py-1 rounded-lg bg-[#e5e7eb] text-[#374151] text-xs font-extrabold">Отмена</button>
+                    </div>
+                </div>
+                <div class="text-[11px] font-extrabold text-[#7d4e24] mt-1">
+                    © 2026 prepod_chemistry. Все права защищены.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Окно «Справочник алхимика» (изученные вещества) -->
+    <div id="codexScreen" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#21140b]/75 backdrop-blur-sm p-4">
+        <div class="fantasy-panel max-w-2xl w-full p-5 sm:p-6 flex flex-col max-h-[85vh] relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#7d4e24] via-[#f5b942] to-[#7d4e24]"></div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <h2 class="font-fantasy text-2xl font-bold text-[#421f04]">📖 Справочник алхимика</h2>
+                <button id="closeCodexBtn" class="px-3 py-1 rounded-xl border-2 border-[#7d4e24] bg-[#fff9eb] font-extrabold text-[#421f04] hover:bg-[#f5b942]">✕</button>
+            </div>
+            <div id="codexTabs" class="flex flex-wrap gap-1.5 mb-3"></div>
+            <div id="codexList" class="flex-1 overflow-y-auto pr-1 flex flex-col gap-2"></div>
+        </div>
+    </div>
+
+    <!-- Экран победы -->
+    <div id="victoryScreen" class="fixed inset-0 z-40 hidden items-center justify-center bg-[#21140b]/70 backdrop-blur-md p-4">
+        <div class="fantasy-panel max-w-lg w-full p-7 text-center border-[#d98a2b]">
+            <div class="text-6xl mb-2 drop-shadow">👑</div>
+            <h2 class="font-fantasy text-3xl font-bold text-[#8c4308] mb-2">
+                Летопись дописана!
+            </h2>
+            <p class="text-sm font-bold text-[#4e2e14] mb-5 leading-relaxed">
+                Учёный Фаддей собрал все четыре Печати! <b>Шмыг</b> с Золотым Жёлудем, <b>Бульк</b> с Болотным Эликсиром, <b>Хмырь</b> с Рунным Ключом, а <b>Пых</b> греется у Огненного Кристалла.
+            </p>
+            <div class="flex justify-center gap-4 text-4xl mb-6">
+                <span title="Печать Леса">🌿</span>
+                <span title="Печать Болота">💧</span>
+                <span title="Печать Пещеры">💎</span>
+                <span title="Печать Огня">🔥</span>
+            </div>
+            <div class="flex gap-3">
+                <button id="keepExploringBtn" class="fantasy-btn px-4 py-3 font-fantasy text-base font-bold w-1/2">
+                    Гулять дальше
+                </button>
+                <button id="restartBtn" class="fantasy-btn px-4 py-3 font-fantasy text-base font-bold w-1/2">
+                    Начать заново
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Мобильное управление -->
+    <div id="touchControls" class="fixed bottom-24 left-3 right-3 z-20 flex justify-between items-end pointer-events-none sm:hidden">
+        <div class="grid grid-cols-3 gap-2 pointer-events-auto">
+            <div></div>
+            <button id="btnUp" class="touch-btn w-12 h-12" aria-label="Вперёд">▲</button>
+            <div></div>
+            <button id="btnLeft" class="touch-btn w-12 h-12" aria-label="Влево">◀</button>
+            <button id="btnDown" class="touch-btn w-12 h-12" aria-label="Назад">▼</button>
+            <button id="btnRight" class="touch-btn w-12 h-12" aria-label="Вправо">▶</button>
+        </div>
+        <div class="pointer-events-auto">
+            <button id="btnAction" class="touch-btn w-14 h-14 text-[#b85a0b] border-[#d98a2b] text-xl" aria-label="Взаимодействовать">E</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * =========================================================================
+ * «Химические печати» — Крупноплановый 2.5D квест
+ * © 2026 prepod_chemistry. Все права защищены.
+ * =========================================================================
+ */
+
+// Базовая защита от случайного копирования кода и контекстного меню
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+    if (
+        e.key === 'F12' ||
+        (e.ctrlKey && (key === 'u' || key === 's')) ||
+        (e.ctrlKey && e.shiftKey && (key === 'i' || key === 'j' || key === 'c'))
+    ) {
+        e.preventDefault();
+    }
+});
+
+// --- 1. СИНТЕЗ ЗВУКОВ (Web Audio API) ---
+const AudioSys = {
+    ctx: null,
+    enabled: true,
+    init() {
+        if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    tone(freq, type = 'sine', dur = 0.1, vol = 0.08, slide = null) {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(slide, this.ctx.currentTime + dur);
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + dur);
+    },
+    step() { this.tone(72 + Math.random() * 22, 'triangle', 0.05, 0.032, 46); },
+    pickup() {
+        this.tone(540, 'sine', 0.11, 0.08, 820);
+        setTimeout(() => this.tone(820, 'triangle', 0.14, 0.075, 1100), 65);
+    },
+    use() { this.tone(320, 'square', 0.09, 0.04, 520); },
+    error() { this.tone(175, 'sawtooth', 0.13, 0.04, 125); },
+    mumble(pitch = 220, type = 'brown') {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const dur = 0.07 + Math.random() * 0.04;
+        const osc = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modGain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = (type === 'red' || type === 'blue') ? 'sawtooth' : 'triangle';
+        const base = pitch + (Math.random() - 0.5) * 45;
+        const target = base * (0.88 + Math.random() * 0.28);
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(target, now + dur);
+
+        mod.frequency.setValueAtTime(type === 'green' ? 28 : 16, now);
+        modGain.gain.setValueAtTime(14, now);
+        mod.connect(modGain);
+        modGain.connect(osc.frequency);
+
+        filter.type = 'bandpass';
+        filter.Q.setValueAtTime(3.2, now);
+        filter.frequency.setValueAtTime(base * 2.2, now);
+        filter.frequency.exponentialRampToValueAtTime(base * (1.4 + Math.random() * 1.3), now + dur);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        mod.start(now);
+        osc.stop(now + dur + 0.02);
+        mod.stop(now + dur + 0.02);
+    },
+    seal() {
+        [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => this.tone(n, 'triangle', 0.26, 0.085), i * 95));
+    },
+    portal() { this.tone(240, 'sine', 0.22, 0.06, 560); }
+};
+
+// --- 2. КАТАЛОГ ПРЕДМЕТОВ ИНВЕНТАРЯ ---
+const ITEMS_DB = {
+    empty_flask: { id: 'empty_flask', name: 'Пустой Флакон', icon: '🫙', desc: 'Пригодится, чтобы набрать эликсир из родника.' },
+    glow_moss: { id: 'glow_moss', name: 'Светящийся Мох', icon: '🌿', desc: 'Мягко светится и пахнет лесной свежестью.' },
+    swamp_elixir: { id: 'swamp_elixir', name: 'Болотный Эликсир', icon: '🧪', desc: 'Пахнет тиной, мятой и чудом.' },
+    mint_herb: { id: 'mint_herb', name: 'Целебная Мята', icon: '🍃', desc: 'Освежающая трава для горла Булька.' },
+    crystal_shard: { id: 'crystal_shard', name: 'Осколок Кристалла', icon: '💠', desc: 'Звенит на свету — подойдёт к пьедесталу.' },
+    rune_key: { id: 'rune_key', name: 'Рунный Ключ', icon: '🗝️', desc: 'Искрит древними пещерными рунами.' },
+    fire_tongs: { id: 'fire_tongs', name: 'Огненные Клещи', icon: '🗜️', desc: 'Чтобы брать раскалённые предметы без ожогов.' },
+    fire_crystal: { id: 'fire_crystal', name: 'Огненный Кристалл', icon: '🔺', desc: 'Пылает жаром самого вулкана.' },
+    sweet_berry: { id: 'sweet_berry', name: 'Сладкая Ягода', icon: '🫐', desc: 'Спелая лесная ягода — любимое лакомство Шмыга.' },
+    light_cone: { id: 'light_cone', name: 'Шишка Света', icon: '🌲', desc: 'Хранит в себе тёплый солнечный зайчик.' },
+    magic_lily: { id: 'magic_lily', name: 'Волшебная Кувшинка', icon: '🪷', desc: 'Бульк заваривает из неё успокаивающий чай.' },
+    lucky_coin: { id: 'lucky_coin', name: 'Старая Монетка', icon: '🪙', desc: 'Покрыта болотным патином, но приносит удачу.' },
+    star_dust: { id: 'star_dust', name: 'Звёздная Пыльца', icon: '✨', desc: 'Переливается на гранях пещерных кристаллов.' },
+    echo_ice: { id: 'echo_ice', name: 'Льдинка Эхо', icon: '🧊', desc: 'Если приложить к уху — слышно пещерное эхо.' },
+    ember_stone: { id: 'ember_stone', name: 'Угольный Камешек', icon: '🪨', desc: 'Тёплый и гладкий, идеален для очага Пыха.' },
+    fire_flower: { id: 'fire_flower', name: 'Жар-Цветок', icon: '🌺', desc: 'Редкий цветок, растущий прямо у лавы.' },
+    forest_infusion: { id: 'forest_infusion', name: 'Лесной Настой', icon: '🧴', desc: 'Пустой Флакон + Светящийся Мох.' },
+    berry_nectar: { id: 'berry_nectar', name: 'Ягодный Нектар', icon: '🍯', desc: 'Сладкая Ягода + Шишка Света.' },
+    swamp_tea: { id: 'swamp_tea', name: 'Болотный Отвар', icon: '🍵', desc: 'Целебная Мята + Волшебная Кувшинка.' },
+    luck_charm: { id: 'luck_charm', name: 'Талисман Удачи', icon: '🔮', desc: 'Старая Монетка + Угольный Камешек.' },
+    chime_prism: { id: 'chime_prism', name: 'Звенящая Призма', icon: '🎐', desc: 'Осколок Кристалла + Льдинка Эхо.' },
+    moon_crystal: { id: 'moon_crystal', name: 'Лунный Кристалл', icon: '🌌', desc: 'Звёздная Пыльца + Льдинка Эхо.' },
+    blazing_coal: { id: 'blazing_coal', name: 'Пылающий Уголь', icon: '🔥', desc: 'Угольный Камешек + Жар-Цветок.' },
+    fire_candle: { id: 'fire_candle', name: 'Огненная Свеча', icon: '🕯️', desc: 'Жар-Цветок + Звёздная Пыльца.' },
+    forest_drop: { id: 'forest_drop', name: 'Капля Росы', icon: '💧', desc: 'Дар от Дубовичка. Скрестите со Сладкой Ягодой!' },
+    forest_jam: { id: 'forest_jam', name: 'Ягодный Сироп', icon: '🍯', desc: 'Капля Росы + Сладкая Ягода. Отдайте Листику.' },
+    forest_spark: { id: 'forest_spark', name: 'Солнечный Огонёк', icon: '✨', desc: 'Дар от Листика. Скрестите с Шишкой Света!' },
+    forest_lantern: { id: 'forest_lantern', name: 'Лесной Фонарь', icon: '🏮', desc: 'Солнечный Огонёк + Шишка Света. Отдайте Шустрику.' },
+    forest_relic: { id: 'forest_relic', name: 'Знак Леса', icon: '🏅', desc: 'Дар от Шустрика. Передайте вождю Шмыгу!' },
+
+    swamp_dew: { id: 'swamp_dew', name: 'Изумрудная Эссенция', icon: '🫧', desc: 'Дар от Тинника. Скрестите со Старой Монеткой!' },
+    swamp_amulet: { id: 'swamp_amulet', name: 'Болотный Амулет', icon: '🔮', desc: 'Изумрудная Эссенция + Старая Монетка. Отдайте Камышинке.' },
+    swamp_bloom: { id: 'swamp_bloom', name: 'Тихий Лотос', icon: '🌸', desc: 'Дар от Камышинки. Скрестите с Волшебной Кувшинкой!' },
+    swamp_wreath: { id: 'swamp_wreath', name: 'Венок Кувшинок', icon: '💐', desc: 'Тихий Лотос + Волшебная Кувшинка. Отдайте Квакше.' },
+    swamp_relic: { id: 'swamp_relic', name: 'Знак Болота', icon: '🎖️', desc: 'Дар от Квакши. Передайте старосте Бульку!' },
+
+    cave_dust: { id: 'cave_dust', name: 'Алмазная Пыль', icon: '🤍', desc: 'Дар от Грани. Скрестите со Звёздной Пыльцой!' },
+    cave_star: { id: 'cave_star', name: 'Кристальная Звезда', icon: '🌠', desc: 'Алмазная Пыль + Звёздная Пыльца. Отдайте Искрику.' },
+    cave_note: { id: 'cave_note', name: 'Пещерная Нота', icon: '🎵', desc: 'Дар от Искрика. Скрестите с Осколком Кристалла!' },
+    cave_chime: { id: 'cave_chime', name: 'Звенящий Кристалл', icon: '🎐', desc: 'Пещерная Нота + Осколок Кристалла. Отдайте Звеню.' },
+    cave_relic: { id: 'cave_relic', name: 'Знак Пещеры', icon: '🔷', desc: 'Дар от Звеня. Передайте хранителю Хмырю!' },
+
+    fire_ash: { id: 'fire_ash', name: 'Жаркий Пепел', icon: '⚱️', desc: 'Дар от Уголька. Скрестите с Жар-Цветком!' },
+    fire_incense: { id: 'fire_incense', name: 'Огненное Благовоние', icon: '🕯️', desc: 'Жаркий Пепел + Жар-Цветок. Отдайте Пепелку.' },
+    fire_spark: { id: 'fire_spark', name: 'Живая Искра', icon: '⚡', desc: 'Дар от Пепелка. Скрестите с Угольным Камешком!' },
+    fire_hearth: { id: 'fire_hearth', name: 'Пламя Очага', icon: '🔥', desc: 'Живая Искра + Угольный Камешек. Отдайте Искорке.' },
+    fire_relic: { id: 'fire_relic', name: 'Знак Огня', icon: '👑', desc: 'Дар от Искорки. Передайте владыке Пыху!' },
+
+    seal_forest: { id: 'seal_forest', name: 'Печать Леса', icon: '🌿', desc: 'Знак благодарности от Шмыга.' },
+    seal_swamp: { id: 'seal_swamp', name: 'Печать Болота', icon: '💧', desc: 'Знак благодарности от Булька.' },
+    seal_cave: { id: 'seal_cave', name: 'Печать Пещеры', icon: '💎', desc: 'Знак благодарности от Хмыря.' },
+    seal_fire: { id: 'seal_fire', name: 'Печать Огня', icon: '🔥', desc: 'Знак благодарности от Пыха.' }
+};
+
+const CRAFT_RECIPES = [
+    { a: 'empty_flask', b: 'glow_moss', result: 'forest_infusion' },
+    { a: 'forest_drop', b: 'sweet_berry', result: 'forest_jam' },
+    { a: 'forest_spark', b: 'light_cone', result: 'forest_lantern' },
+
+    { a: 'mint_herb', b: 'magic_lily', result: 'swamp_tea' },
+    { a: 'swamp_dew', b: 'lucky_coin', result: 'swamp_amulet' },
+    { a: 'swamp_bloom', b: 'swamp_elixir', result: 'swamp_wreath' },
+
+    { a: 'crystal_shard', b: 'echo_ice', result: 'chime_prism' },
+    { a: 'cave_dust', b: 'star_dust', result: 'cave_star' },
+    { a: 'cave_note', b: 'rune_key', result: 'cave_chime' },
+
+    { a: 'ember_stone', b: 'fire_flower', result: 'blazing_coal' },
+    { a: 'fire_ash', b: 'fire_flower', result: 'fire_incense' },
+    { a: 'fire_spark', b: 'fire_crystal', result: 'fire_hearth' }
+];
+
+// --- 3. ХОЛСТ И ОСНОВНЫЕ ПЕРЕМЕННЫЕ ---
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const WORLD_W = 1280;
+const WORLD_H = 720;
+const PATH_TOP_Y = 470;
+const PATH_BOTTOM_Y = 665;
+
+let scale = 1;
+let offsetX = 0;
+let offsetY = 0;
+
+function depthScale(y) {
+    const t = Math.max(0, Math.min(1, (y - PATH_TOP_Y) / (PATH_BOTTOM_Y - PATH_TOP_Y)));
+    return 0.92 + t * 0.32;
+}
+
+function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    scale = Math.min(w / WORLD_W, h / WORLD_H);
+    offsetX = (w - WORLD_W * scale) / 2;
+    offsetY = (h - WORLD_H * scale) / 2;
+}
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', () => {
+    setTimeout(resizeCanvas, 120);
+    setTimeout(resizeCanvas, 350);
+});
+resizeCanvas();
+
+// --- 4. СОСТОЯНИЕ ИГРЫ И ХЕЛПЕРЫ ---
+const SAVE_KEY = 'chem_seals_save_v1';
+const BIOME_KEYS = ['forest', 'swamp', 'cave', 'fire'];
+
+let currentBiomeId = 'forest';
+const player = {
+    x: 220,
+    y: 555,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    targetX: null,
+    targetY: null,
+    pendingAction: null,
+    animTime: 0,
+    stepTimer: 0,
+    blinkTimer: 2.5,
+    flaskLevel: 1,
+    flaskPourTimer: 0
+};
+
+let inventory = [];
+let selectedItemId = null;
+let seals = { forest: false, swamp: false, cave: false, fire: false };
+let mainItemDone = { forest: false, swamp: false, cave: false, fire: false };
+let sideQuests = { forest: false, swamp: false, cave: false, fire: false };
+let helperQuests = { forest: false, swamp: false, cave: false, fire: false };
+let extraNpcQuests = {
+    forest_extra1: false, forest_extra2: false,
+    swamp_extra1: false, swamp_extra2: false,
+    cave_extra1: false, cave_extra2: false,
+    fire_extra1: false, fire_extra2: false
+};
+let chemStreak = 0;
+let chemReviewQueue = { forest: [], swamp: [], cave: [], fire: [] };
+
+let gameStarted = false;
+let gameWon = false;
+let dialogueOpen = false;
+let activeDialogueNpc = null;
+let isNpcSpeaking = false;
+let dialogueTypeTimer = null;
+let toastTimer = null;
+
+let mouseWorld = { x: 0, y: 0 };
+let hoveredHotspot = null;
+
+const keys = { left: false, right: false, up: false, down: false };
+let flaskDrops = [];
+let confettiParticles = [];
+const particles = Array.from({ length: 24 }, () => ({
+    x: Math.random() * WORLD_W,
+    y: Math.random() * WORLD_H,
+    size: 2 + Math.random() * 2.5,
+    speed: 0.7 + Math.random() * 0.9,
+    phase: Math.random() * Math.PI * 2
+}));
+
+function addItem(id) {
+    if (!ITEMS_DB[id]) return;
+    if (!inventory.includes(id)) {
+        inventory.push(id);
+        AudioSys.pickup();
+        renderInventory();
+        saveGameState();
+    }
+}
+
+function removeItem(id) {
+    const idx = inventory.indexOf(id);
+    if (idx !== -1) {
+        inventory.splice(idx, 1);
+        if (selectedItemId === id) selectedItemId = null;
+        renderInventory();
+        saveGameState();
+    }
+}
+
+function switchBiome(id, spawnX = 210) {
+    if (!biomes[id]) return;
+    currentBiomeId = id;
+    player.x = spawnX;
+    player.y = 555;
+    player.vx = 0;
+    player.vy = 0;
+    player.targetX = null;
+    player.targetY = null;
+    player.pendingAction = null;
+    AudioSys.portal();
+    renderMinimap();
+    saveGameState();
+    showToast(`Локация: ${biomes[id].name}`);
+}
+
+function saveGameState() {
+    try {
+        const hotspotsState = {};
+        BIOME_KEYS.forEach(k => {
+            hotspotsState[k] = biomes[k].hotspots.map(h => ({
+                id: h.id,
+                taken: Boolean(h.taken),
+                unlocked: typeof h.unlocked === 'boolean' ? h.unlocked : undefined
+            }));
+        });
+        const payload = {
+            currentBiomeId,
+            playerX: player.x,
+            playerY: player.y,
+            inventory,
+            seals,
+            mainItemDone,
+            sideQuests,
+            helperQuests,
+            extraNpcQuests,
+            chemSolved: {
+                forest: Array.from(chemSolved.forest),
+                swamp: Array.from(chemSolved.swamp),
+                cave: Array.from(chemSolved.cave),
+                fire: Array.from(chemSolved.fire)
+            },
+            hotspotsState,
+            gameWon
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+}
+
+function enterFullscreen() {
+    try {
+        if (window.Telegram && window.Telegram.WebApp) {
+            const tg = window.Telegram.WebApp;
+            if (typeof tg.expand === 'function') tg.expand();
+            if (typeof tg.isVersionAtLeast === 'function' && tg.isVersionAtLeast('8.0') && typeof tg.requestFullscreen === 'function') {
+                tg.requestFullscreen();
+            }
+        }
+        const el = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            if (req) req.call(el).catch(() => {});
+        }
+    } catch (e) {}
+}
+
+function toggleFullscreen() {
+    try {
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+            if (exit) exit.call(document).catch(() => {});
+        } else {
+            enterFullscreen();
+        }
+    } catch (e) {}
+}
+
+function loadGameState() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || !data.currentBiomeId || !biomes[data.currentBiomeId]) return false;
+
+        biomes = createBiomes();
+        if (data.hotspotsState) {
+            BIOME_KEYS.forEach(k => {
+                const list = data.hotspotsState[k];
+                if (!Array.isArray(list)) return;
+                list.forEach(hs => {
+                    const target = biomes[k].hotspots.find(h => h.id === hs.id);
+                    if (target) {
+                        target.taken = Boolean(hs.taken);
+                        if (typeof hs.unlocked === 'boolean') target.unlocked = hs.unlocked;
+                    }
+                });
+            });
+        }
+
+        currentBiomeId = data.currentBiomeId;
+        player.x = typeof data.playerX === 'number' ? data.playerX : 210;
+        player.y = typeof data.playerY === 'number' ? data.playerY : 555;
+        inventory = Array.isArray(data.inventory) ? data.inventory : [];
+        selectedItemId = null;
+        if (data.seals) seals = { ...seals, ...data.seals };
+        if (data.mainItemDone) mainItemDone = { ...mainItemDone, ...data.mainItemDone };
+        if (data.sideQuests) sideQuests = { ...sideQuests, ...data.sideQuests };
+        if (data.helperQuests) helperQuests = { ...helperQuests, ...data.helperQuests };
+        if (data.extraNpcQuests) extraNpcQuests = { ...extraNpcQuests, ...data.extraNpcQuests };
+        if (data.chemSolved) {
+            chemSolved = {
+                forest: new Set(data.chemSolved.forest || []),
+                swamp: new Set(data.chemSolved.swamp || []),
+                cave: new Set(data.chemSolved.cave || []),
+                fire: new Set(data.chemSolved.fire || [])
+            };
+        }
+        gameWon = Boolean(data.gameWon);
+        renderMinimap();
+        renderInventory();
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function updateContinueButton() {
+    const btn = document.getElementById('continueBtn');
+    const meta = document.getElementById('continueMeta');
+    const startBtn = document.getElementById('startBtn');
+    if (!btn || !startBtn) return;
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) {
+            btn.classList.add('hidden');
+            startBtn.textContent = 'Играть';
+            return;
+        }
+        const data = JSON.parse(raw);
+        const sCount = data.seals ? BIOME_KEYS.filter(k => data.seals[k]).length : 0;
+        const cCount = data.chemSolved ? BIOME_KEYS.reduce((a, k) => a + (data.chemSolved[k]?.length || 0), 0) : 0;
+        const totalChem = BIOME_KEYS.reduce((acc, k) => acc + CHEM_DB[k].length, 0);
+        btn.classList.remove('hidden');
+        if (meta) meta.textContent = `Печати: ${sCount}/4 · Вещества: ${cCount}/${totalChem}`;
+        startBtn.textContent = 'Новая игра';
+    } catch (e) {
+        btn.classList.add('hidden');
+        startBtn.textContent = 'Играть';
+    }
+}
+
+function checkVictory() {
+    if (!gameWon && BIOME_KEYS.every(k => seals[k])) {
+        gameWon = true;
+        const vs = document.getElementById('victoryScreen');
+        if (vs) {
+            vs.classList.remove('hidden');
+            vs.classList.add('flex');
+        }
+    }
+}
+
+function createBiomes() {
+    return {
+        forest: {
+            id: 'forest',
+            name: 'Солнечный Лес',
+            shortName: 'Лес',
+            mapColor: '#56ab48',
+            skyTop: '#3e9de0',
+            skyMid: '#96dfff',
+            skyBottom: '#ffe6a3',
+            lightPos: { x: 980, y: 160 },
+            lightColor: 'rgba(255, 240, 155, 0.72)',
+            fogColor: 'rgba(255, 238, 185, 0.35)',
+            pathTopColor: '#e2c282',
+            pathBotColor: '#ad8245',
+            pathEdge: '#5ab540',
+            hillFar: '#59bf75',
+            hillMid: '#37944d',
+            particleColor: '#fff59d',
+            particleType: 'butterfly',
+            rimColor: 'rgba(255, 242, 166, 0.55)',
+            npc: { name: 'Шмыг', role: 'Вождь Леса', type: 'brown', voice: 280, x: 430, y: 540, isBoss: true },
+            helper: { name: 'Шустрик', role: 'Лесной помощник', type: 'brown', voice: 325, x: 650, y: 565, isBoss: false },
+            extraNpcs: [
+                { id: 'forest_extra1', name: 'Дубовичок', role: 'Лесной травник', type: 'brown', voice: 255, x: 265, y: 520, isBoss: false, reqItem: 'forest_infusion', reqLabel: 'Лесной Настой (Пустой Флакон + Светящийся Мох)', rewardItem: 'forest_drop', doneMsg: 'Ох, какой душистый Лесной Настой! Возьми в награду Каплю Росы и скрести её со Сладкой Ягодой для Листика!' },
+                { id: 'forest_extra2', name: 'Листик', role: 'Лесной поварёнок', type: 'brown', voice: 345, x: 545, y: 592, isBoss: false, reqItem: 'forest_jam', reqLabel: 'Ягодный Сироп (Капля Росы от Дубовичка + Сладкая Ягода)', rewardItem: 'forest_spark', doneMsg: 'Вкуснотища! Держи Солнечный Огонёк — скрести его с Шишкой Света и отнеси Шустрику!' }
+            ],
+            hotspots: [
+                {
+                    id: 'forest_moss', name: 'Кочка со мхом', x: 760, y: 590, r: 72, kind: 'moss_patch', taken: false,
+                    onInteract() {
+                        if (this.taken) return showToast('Мох уже собран, но кочка всё ещё мягкая.');
+                        this.taken = true;
+                        addItem('glow_moss');
+                        addItem('empty_flask');
+                        showToast('Вы нашли Светящийся Мох и Пустой Флакон!');
+                    }
+                },
+                {
+                    id: 'forest_berry', name: 'Ягодный Куст', x: 1085, y: 598, r: 66, kind: 'berry_bush', taken: false,
+                    onInteract() {
+                        if (this.taken) return showToast('Куст пуст, но пахнет сладко.');
+                        this.taken = true;
+                        addItem('sweet_berry');
+                        addItem('light_cone');
+                        showToast('Найдено: Сладкая Ягода и Шишка Света!');
+                    }
+                }
+            ]
+        },
+        cave: {
+            id: 'cave',
+            name: 'Хрустальная Пещера',
+            shortName: 'Пещера',
+            mapColor: '#5e60ce',
+            skyTop: '#243b85',
+            skyMid: '#4e54c8',
+            skyBottom: '#9b72cf',
+            lightPos: { x: 640, y: 115 },
+            lightColor: 'rgba(150, 240, 255, 0.58)',
+            fogColor: 'rgba(175, 215, 255, 0.28)',
+            pathTopColor: '#7ea6e0',
+            pathBotColor: '#48609e',
+            pathEdge: '#a0e7ff',
+            hillFar: '#464196',
+            hillMid: '#312c73',
+            particleColor: '#b8f2ff',
+            particleType: 'sparkle',
+            rimColor: 'rgba(125, 211, 252, 0.6)',
+            npc: { name: 'Хмырь', role: 'Хранитель Пещеры', type: 'blue', voice: 185, x: 430, y: 545, isBoss: true },
+            helper: { name: 'Звень', role: 'Пещерный помощник', type: 'blue', voice: 235, x: 650, y: 568, isBoss: false },
+            extraNpcs: [
+                { id: 'cave_extra1', name: 'Грань', role: 'Огранщик кристаллов', type: 'blue', voice: 170, x: 265, y: 522, isBoss: false, reqItem: 'chime_prism', reqLabel: 'Звенящая Призма (Осколок Кристалла + Льдинка Эхо)', rewardItem: 'cave_dust', doneMsg: 'Динь-динь! Держи Алмазную Пыль — скрести её со Звёздной Пыльцой для Искрика!' },
+                { id: 'cave_extra2', name: 'Искрик', role: 'Пещерный звездочёт', type: 'blue', voice: 260, x: 545, y: 592, isBoss: false, reqItem: 'cave_star', reqLabel: 'Кристальная Звезда (Алмазная Пыль + Звёздная Пыльца)', rewardItem: 'cave_note', doneMsg: 'Ух ты! Возьми Пещерную Ноту — скрести её с Рунным Ключом для Звеня!' }
+            ],
+            hotspots: [
+                {
+                    id: 'cave_pedestal', name: 'Кристальный Пьедестал', x: 940, y: 545, r: 88, kind: 'pedestal', taken: false, unlocked: false,
+                    onInteract(usedItem) {
+                        if (this.taken) return showToast('Пьедестал мягко светится пустым углублением.');
+                        if (!this.unlocked) {
+                            if (usedItem === 'crystal_shard' || inventory.includes('crystal_shard')) {
+                                removeItem('crystal_shard');
+                                this.unlocked = true;
+                                AudioSys.use();
+                                showToast('Пьедестал ожил! Нажмите ещё раз, чтобы забрать Рунный Ключ.');
+                            } else {
+                                AudioSys.error();
+                                showToast('На пьедестале не хватает Осколка Кристалла! Осмотрите пещеру.');
+                            }
+                            return;
+                        }
+                        this.taken = true;
+                        addItem('rune_key');
+                        showToast('Найдено: Рунный Ключ! Отдайте его Хмырю.');
+                    }
+                },
+                {
+                    id: 'cave_shard', name: 'Кристальная Грань', x: 760, y: 592, r: 72, kind: 'shard_node', taken: false,
+                    onInteract() {
+                        if (this.taken) return showToast('Осколок уже отколот.');
+                        this.taken = true;
+                        addItem('crystal_shard');
+                        showToast('Найдено: Осколок Кристалла! Скрестите его с Льдинкой Эхо для Грани или вставьте в пьедестал.');
+                    }
+                },
+                {
+                    id: 'cave_echo', name: 'Звенящая Друза', x: 1090, y: 596, r: 68, kind: 'echo_cluster', taken: false,
+                    onInteract() {
+                        if (this.taken) return showToast('Друза тихо гудит в такт вашим шагам.');
+                        this.taken = true;
+                        addItem('echo_ice');
+                        addItem('star_dust');
+                        showToast('Найдено: Льдинка Эхо и Звёздная Пыльца!');
+                    }
+                }
+            ]
+        },
+        swamp: {
+            id: 'swamp',
+            name: 'Изумрудное Болото',
+            shortName: 'Болото',
+            mapColor: '#2a9d8f',
+            skyTop: '#2a6f68',
+            skyMid: '#52b788',
+            skyBottom: '#b7e4c7',
+            lightPos: { x: 820, y: 150 },
+            lightColor: 'rgba(180, 255, 220, 0.52)',
+            fogColor: 'rgba(183, 228, 199, 0.34)',
+            pathTopColor: '#7ca882',
+            pathBotColor: '#43664c',
+            pathEdge: '#40916c',
+            hillFar: '#2d6a4f',
+            hillMid: '#1b4332',
+            particleColor: '#d8f3dc',
+            particleType: 'firefly',
+            rimColor: 'rgba(149, 213, 178, 0.55)',
+            npc: { name: 'Бульк', role: 'Староста Болота', type: 'green', voice: 215, x: 430, y: 545, isBoss: true },
+            helper: { name: 'Квакша', role: 'Болотный помощник', type: 'green', voice: 265, x: 650, y: 568, isBoss: false },
+            extraNpcs: [
+                { id: 'swamp_extra1', name: 'Тинник', role: 'Болотный знахарь', type: 'green', voice: 195, x: 265, y: 522, isBoss: false, reqItem: 'swamp_tea', reqLabel: 'Болотный Отвар (Целебная Мята + Волшебная Кувшинка)', rewardItem: 'swamp_dew', doneMsg: 'Буль-буль! Держи Изумрудную Эссенцию — скрести её со Старой Монеткой для Камышинки!' },
+                { id: 'swamp_extra2', name: 'Камышинка', role: 'Хранительница талисманов', type: 'green', voice: 290, x: 545, y: 592, isBoss: false, reqItem: 'swamp_amulet', reqLabel: 'Болотный Амулет (Изумрудная Эссенция + Старая Монетка)', rewardItem: 'swamp_bloom', doneMsg: 'Какой блестящий Болотный Амулет! Держи Тихий Лотос — скрести его с Болотным Эликсиром для Квакши!' }
+            ],
+            hotspots: [
+                {
+                    id: 'swamp_cauldron', name: 'Изумрудный Родник', x: 935, y: 548, r: 88, kind: 'cauldron', taken: false,
+                    onInteract(usedItem) {
+                        if (this.taken) return showToast('Родник тихо булькает, но эликсир уже набран.');
+                        if (usedItem === 'empty_flask' || inventory.includes('empty_flask')) {
+                            removeItem('empty_flask');
+                            this.taken = true;
+                            addItem('swamp_elixir');
+                            AudioSys.use();
+                            showToast('Вы набрали Болотный Эликсир! Скрестите его с Тихим Лотосом для Квакши.');
+                        } else {
+                            AudioSys.error();
+                            showToast('Нужен Пустой Флакон! Поговорите со старостой Бульком или найдите его в Болоте.');
+                        }
+                    }
+                },
+                {
+                    id: 'swamp_mint', name: 'Куст Целебной Мяты', x: 760, y: 590, r: 72, kind: 'mint_bush', taken: false,
+                    onInteract() {
+                        if (this.taken) return showToast('Вся мята уже собрана.');
+                        this.taken = true;
+                        addItem('mint_herb');
+                        showToast('Найдено: Целебная Мята! Пригодится Бульку для горла.');
+                    }
+                },
+                {
+                    id: 'swamp_lily', name: 'Тихая Заводь', x: 1090, y: 598, r: 68, kind: 'lily_pad', taken: false,
+                    onInteract() {
+                        if (this.taken) return showToast('На воде остались только круги от ряби.');
+                        this.taken = true;
+                        addItem('magic_lily');
+                        addItem('lucky_coin');
+                        showToast('Найдено: Волшебная Кувшинка и Старая Монетка!');
+                    }
+                }
+            ]
+        },
+        fire: {
+            id: 'fire',
+            name: 'Огненный Пик',
+            shortName: 'Вулкан',
+            mapColor: '#e65c2e',
+            skyTop: '#a82b47',
+            skyMid: '#eb6e34',
+            skyBottom: '#ffd166',
+            lightPos: { x: 860, y: 240 },
+            lightColor: 'rgba(255, 220, 120, 0.6)',
+            fogColor: 'rgba(255, 175, 95, 0.3)',
+            pathTopColor: '#9e5440',
+            pathBotColor: '#5c2d23',
+            pathEdge: '#ff9e3d',
+            hillFar: '#8a323b',
+            hillMid: '#5c2129',
+            particleColor: '#fff066',
+            particleType: 'spark',
+            rimColor: 'rgba(255, 165, 65, 0.72)',
+            npc: { name: 'Пых', role: 'Владыка Огня', type: 'red', voice: 150, x: 430, y: 545, isBoss: true },
+            helper: { name: 'Искорка', role: 'Огненный помощник', type: 'red', voice: 210, x: 650, y: 568, isBoss: false },
+            extraNpcs: [
+                { id: 'fire_extra1', name: 'Уголёк', role: 'Кочегар вулкана', type: 'red', voice: 138, x: 265, y: 522, isBoss: false, reqItem: 'blazing_coal', reqLabel: 'Пылающий Уголь (Угольный Камешек + Жар-Цветок)', rewardItem: 'fire_ash', doneMsg: 'Ого-го! Держи Жаркий Пепел — скрести его с Жар-Цветком для Пепелка!' },
+                { id: 'fire_extra2', name: 'Пепелок', role: 'Хранитель светильников', type: 'red', voice: 225, x: 545, y: 592, isBoss: false, reqItem: 'fire_incense', reqLabel: 'Огненное Благовоние (Жаркий Пепел + Жар-Цветок)', rewardItem: 'fire_spark', doneMsg: 'Какой аромат! Держи Живую Искру — скрести её с Огненным Кристаллом для Искорки!' }
+            ],
+            hotspots: [
+                {
+                    id: 'fire_brazier', name: 'Обсидиановая Жаровня', x: 940, y: 548, r: 88, kind: 'brazier', taken: false,
+                    onInteract(usedItem) {
+                        if (this.taken) return showToast('Жаровня всё ещё горячая, но кристалл уже у вас.');
+                        if (usedItem === 'fire_tongs' || inventory.includes('fire_tongs')) {
+                            removeItem('fire_tongs');
+                            this.taken = true;
+                            addItem('fire_crystal');
+                            AudioSys.use();
+                            showToast('Вы достали Огненный Кристалл! Отдайте его Пыху.');
+                        } else {
+                            AudioSys.error();
+                            showToast('Слишком горячо! Нужны Огненные Клещи с камня неподалёку.');
+                        }
+                    }
+                },
+                {
+                    id: 'fire_tongs_spot', name: 'Камень с инструментом', x: 760, y: 592, r: 72, kind: 'tongs_rock', taken: false,
+                    onInteract() {
+                        if (this.taken) return showToast('На камне больше ничего нет.');
+                        this.taken = true;
+                        addItem('fire_tongs');
+                        showToast('Найдено: Огненные Клещи! Ими можно взять кристалл из жаровни.');
+                    }
+                },
+                {
+                    id: 'fire_flower_spot', name: 'Тёплая Трещина', x: 1095, y: 596, r: 68, kind: 'ember_spot', taken: false,
+                    onInteract() {
+                        if (this.taken) return showToast('От трещины идёт приятное тепло.');
+                        this.taken = true;
+                        addItem('ember_stone');
+                        addItem('fire_flower');
+                        showToast('Найдено: Угольный Камешек и Жар-Цветок!');
+                    }
+                }
+            ]
+        }
+    };
+}
+
+let biomes = createBiomes();
+
+const CHEM_DB = {
+    forest: [
+        { name: 'Питьевая сода', formula: 'NaHCO₃', iupac: 'Гидрокарбонат натрия', note: 'Кислая соль, применяется в кулинарии и медицине' },
+        { name: 'Кальцинированная сода', formula: 'Na₂CO₃', iupac: 'Карбонат натрия', note: 'Применяется в производстве стекла и моющих средств' },
+        { name: 'Едкий натр', formula: 'NaOH', iupac: 'Гидроксид натрия', note: 'Сильная щёлочь, гигроскопичные белые гранулы' },
+        { name: 'Едкое кали', formula: 'KOH', iupac: 'Гидроксид калия', note: 'Сильная щёлочь, используется в производстве жидкого мыла' },
+        { name: 'Негашёная известь', formula: 'CaO', iupac: 'Оксид кальция', note: 'Основный оксид, бурно реагирует с водой' },
+        { name: 'Гашёная известь', formula: 'Ca(OH)₂', iupac: 'Гидроксид кальция', note: 'Водный раствор — известковая вода (реактив на CO₂)' },
+        { name: 'Мел, мрамор, известняк', formula: 'CaCO₃', iupac: 'Карбонат кальция', note: 'Нерастворимая в воде соль, основа горных пород' },
+        { name: 'Медный купорос', formula: 'CuSO₄·5H₂O', iupac: 'Пентагидрат сульфата меди (II)', note: 'Ярко-синие кристаллы; безводный CuSO₄ — белый' },
+        { name: 'Поваренная соль', formula: 'NaCl', iupac: 'Хлорид натрия', note: 'Главная соль морской воды, галит' },
+        { name: 'Нашатырный спирт', formula: 'NH₃·H₂O', iupac: 'Гидрат аммиака', note: 'Раствор аммиака в воде, слабая щёлочь с резким запахом' },
+        { name: 'Калийная селитра', formula: 'KNO₃', iupac: 'Нитрат калия', note: 'Компонент чёрного пороха и минеральное удобрение' },
+        { name: 'Натриевая селитра', formula: 'NaNO₃', iupac: 'Нитрат натрия', note: 'Азотное удобрение, окислитель' },
+        { name: 'Аммиачная селитра', formula: 'NH₄NO₃', iupac: 'Нитрат аммония', note: 'Одно из самых распространённых азотных удобрений' },
+        { name: 'Марганцовка', formula: 'KMnO₄', iupac: 'Перманганат калия', note: 'Тёмно-фиолетовые кристаллы, сильный окислитель' },
+        { name: 'Угарный газ', formula: 'CO', iupac: 'Оксид углерода (II)', note: 'Несолеобразующий оксид, ядовитый газ без запаха' },
+        { name: 'Углекислый газ', formula: 'CO₂', iupac: 'Оксид углерода (IV)', note: 'Кислотный оксид, тяжелее воздуха' },
+        { name: 'Бурый газ («лисий хвост»)', formula: 'NO₂', iupac: 'Оксид азота (IV)', note: 'Ядовитый кислотный оксид красно-бурого цвета' },
+        { name: 'Сернистый газ', formula: 'SO₂', iupac: 'Оксид серы (IV)', note: 'Газ с запахом горящей спички, кислотный оксид' }
+    ],
+    swamp: [
+        { name: 'Кристаллическая сода', formula: 'Na₂CO₃·10H₂O', iupac: 'Декагидрат карбоната натрия', note: 'Кристаллогидрат карбоната натрия' },
+        { name: 'Поташ', formula: 'K₂CO₃', iupac: 'Карбонат калия', note: 'Содержится в древесной золе, калийное удобрение' },
+        { name: 'Природный гипс', formula: 'CaSO₄·2H₂O', iupac: 'Дигидрат сульфата кальция', note: 'Кристаллогидрат, применяется в строительстве' },
+        { name: 'Железный купорос', formula: 'FeSO₄·7H₂O', iupac: 'Гептагидрат сульфата железа (II)', note: 'Светло-зелёные кристаллы, применяется в садоводстве' },
+        { name: 'Глауберова соль', formula: 'Na₂SO₄·10H₂O', iupac: 'Декагидрат сульфата натрия', note: 'Прозрачные кристаллы, открыта И. Глаубером' },
+        { name: 'Нашатырь', formula: 'NH₄Cl', iupac: 'Хлорид аммония', note: 'Белая соль, возгоняется при нагревании, используется при пайке' },
+        { name: 'Кальциевая селитра', formula: 'Ca(NO₃)₂', iupac: 'Нитрат кальция', note: 'Гигроскопичное азотное удобрение' },
+        { name: 'Бертолетова соль', formula: 'KClO₃', iupac: 'Хлорат калия', note: 'Сильный окислитель, входит в состав спичечных головок' },
+        { name: 'Веселящий газ', formula: 'N₂O', iupac: 'Оксид азота (I)', note: 'Несолеобразующий оксид, применяется в медицине' },
+        { name: 'Кварц, кремнезём', formula: 'SiO₂', iupac: 'Оксид кремния (IV)', note: 'Атомная кристаллическая решётка, основа речного песка' },
+        { name: 'Корунд (рубин, сапфир)', formula: 'Al₂O₃', iupac: 'Оксид алюминия', note: 'Амфотерный оксид высокой твёрдости' },
+        { name: 'Пирит (серный колчедан)', formula: 'FeS₂', iupac: 'Дисульфид железа (II)', note: 'Минерал «золото дураков», сырьё для H₂SO₄' },
+        { name: 'Магнитный железняк (магнетит)', formula: 'Fe₃O₄', iupac: 'Смешанный оксид железа (II, III)', note: 'Железная окалина (FeO·Fe₂O₃), обладает магнитными свойствами' },
+        { name: 'Малахит', formula: '(CuOH)₂CO₃', iupac: 'Гидроксокарбонат меди (II)', note: 'Зелёный поделочный камень, основная соль меди' }
+    ],
+    cave: [
+        { name: 'Изобутан', formula: 'CH(CH₃)₃', iupac: '2-метилпропан', note: 'Структурный изомер н-бутана (C₄H₁₀)' },
+        { name: 'Изопентан', formula: '(CH₃)₂CH-CH₂-CH₃', iupac: '2-метилбутан', note: 'Разветвлённый изомер пентана (C₅H₁₂)' },
+        { name: 'Неопентан', formula: 'C(CH₃)₄', iupac: '2,2-диметилпропан', note: 'Симметричный изомер пентана с четвертичным атомом углерода' },
+        { name: 'Этилен', formula: 'CH₂=CH₂', iupac: 'Этен', note: 'Простейший алкен, сырьё для полиэтилена' },
+        { name: 'Пропилен', formula: 'CH₂=CH-CH₃', iupac: 'Пропен', note: 'Мономер полипропилена' },
+        { name: 'Изобутилен', formula: 'CH₂=C(CH₃)₂', iupac: '2-метилпропен', note: 'Разветвлённый алкен (C₄H₈)' },
+        { name: 'Ацетилен', formula: 'CH≡CH', iupac: 'Этин', note: 'Простейший алкин, применяется для газовой сварки' },
+        { name: 'Дивинил', formula: 'CH₂=CH-CH=CH₂', iupac: 'Бутадиен-1,3', note: 'Сопряжённый алкадиен, сырьё для синтетического каучука' },
+        { name: 'Изопрен', formula: 'CH₂=C(CH₃)-CH=CH₂', iupac: '2-метилбутадиен-1,3', note: 'Мономер натурального каучука' },
+        { name: 'Бензол', formula: 'C₆H₆', iupac: 'Бензол', note: 'Простейший ароматический углеводород (арен)' },
+        { name: 'Толуол', formula: 'C₆H₅-CH₃', iupac: 'Метилбензол', note: 'Ближайший гомолог бензола, окисляется до бензойной кислоты' },
+        { name: 'Стирол', formula: 'C₆H₅-CH=CH₂', iupac: 'Винилбензол', note: 'Мономер полистирола и пенопласта' },
+        { name: 'Кумол', formula: 'C₆H₅-CH(CH₃)₂', iupac: 'Изопропилбензол', note: 'Сырьё для кумольного способа получения фенола и ацетона' },
+        { name: 'орто-Ксилол', formula: '1,2-C₆H₄(CH₃)₂', iupac: '1,2-диметилбензол', note: 'Заместители у соседних атомов углерода кольца' },
+        { name: 'мета-Ксилол', formula: '1,3-C₆H₄(CH₃)₂', iupac: '1,3-диметилбензол', note: 'Заместители через один атом углерода в кольце' },
+        { name: 'пара-Ксилол', formula: '1,4-C₆H₄(CH₃)₂', iupac: '1,4-диметилбензол', note: 'Заместители напротив друг друга, сырьё для лавсана' },
+        { name: 'Нафталин', formula: 'C₁₀H₈', iupac: 'Нафталин', note: 'Ароматический углеводород с двумя конденсированными кольцами' },
+        { name: 'Изопропиловый спирт', formula: 'CH₃-CH(OH)-CH₃', iupac: 'Пропанол-2', note: 'Вторичный спирт, антисептик и растворитель' },
+        { name: 'Этиленгликоль', formula: 'HO-CH₂-CH₂-OH', iupac: 'Этандиол-1,2', note: 'Двухатомный спирт, основа автомобильных антифризов' },
+        { name: 'Глицерин', formula: 'HOCH₂-CH(OH)-CH₂OH', iupac: 'Пропантриол-1,2,3', note: 'Трёхатомный спирт, входит в состав жиров' },
+        { name: 'Карболовая кислота (фенол)', formula: 'C₆H₅OH', iupac: 'Фенол', note: 'С FeCl₃ даёт фиолетовое окрашивание; с Br₂(водн.) — белый осадок' },
+        { name: 'Формальдегид', formula: 'HCHO', iupac: 'Метаналь', note: 'Простейший альдегид; 40%-й водный раствор — формалин' },
+        { name: 'Ацетальдегид', formula: 'CH₃-CHO', iupac: 'Этаналь', note: 'Получают гидратацией ацетилена (реакция Кучерова)' },
+        { name: 'Ацетон', formula: 'CH₃-CO-CH₃', iupac: 'Пропанон', note: 'Простейший кетон, органический растворитель' },
+        { name: 'Муравьиная кислота', formula: 'HCOOH', iupac: 'Метановая кислота', note: 'Даёт реакцию «серебряного зеркала» за счёт альдегидной группы' },
+        { name: 'Уксусная кислота', formula: 'CH₃COOH', iupac: 'Этановая кислота', note: 'Водный раствор — столовый уксус; безводная — «ледяная»' },
+        { name: 'Пропионовая кислота', formula: 'CH₃-CH₂-COOH', iupac: 'Пропановая кислота', note: 'Одноосновная предельная карбоновая кислота (C₃)' },
+        { name: 'Масляная кислота', formula: 'CH₃-CH₂-CH₂-COOH', iupac: 'Бутановая кислота', note: 'Обусловливает запах прогорклого сливочного масла' },
+        { name: 'Валериановая кислота', formula: 'CH₃-(CH₂)₃-COOH', iupac: 'Пентановая кислота', note: 'Содержится в корне валерианы (C₅)' },
+        { name: 'Акриловая кислота', formula: 'CH₂=CH-COOH', iupac: 'Пропеновая кислота', note: 'Простейшая непредельная карбоновая кислота' },
+        { name: 'Щавелевая кислота', formula: 'HOOC-COOH', iupac: 'Этандиовая кислота', note: 'Простейшая двухосновная карбоновая кислота (в щавеле)' },
+        { name: 'Бензойная кислота', formula: 'C₆H₅-COOH', iupac: 'Бензойная кислота', note: 'Простейшая ароматическая карбоновая кислота, консервант' },
+        { name: 'Салициловая кислота', formula: 'o-HO-C₆H₄-COOH', iupac: '2-гидроксибензойная кислота', note: 'Сырьё для получения аспирина' },
+        { name: 'Пальмитиновая кислота', formula: 'C₁₅H₃₁COOH', iupac: 'Гексадекановая кислота', note: 'Высшая предельная карбоновая кислота, входит в твёрдые жиры' },
+        { name: 'Стеариновая кислота', formula: 'C₁₇H₃₅COOH', iupac: 'Октадекановая кислота', note: 'Высшая предельная карбоновая кислота, основа мыла и свечей' },
+        { name: 'Олеиновая кислота', formula: 'C₁₇H₃₃COOH', iupac: 'цис-Октадецен-9-овая кислота', note: 'Высшая непредельная кислота (1 двойная связь), в маслах' },
+        { name: 'Глюкоза (виноградный сахар)', formula: 'HOCH₂-(CHOH)₄-CHO', iupac: 'Глюкоза (C₆H₁₂O₆)', note: 'Моносахарид, альдегидоспирт; даёт реакцию «серебряного зеркала»' },
+        { name: 'Фруктоза (фруктовый сахар)', formula: 'HOCH₂-(CHOH)₃-CO-CH₂OH', iupac: 'Фруктоза (C₆H₁₂O₆)', note: 'Изомер глюкозы, кетоспирт; содержится в мёде и фруктах' },
+        { name: 'Рибоза', formula: 'HOCH₂-(CHOH)₃-CHO', iupac: 'Рибоза (C₅H₁₀O₅)', note: 'Моносахарид (пентоза), входит в состав РНК и АТФ' },
+        { name: 'Сахароза (тростниковый сахар)', formula: 'C₁₂H₂₂O₁₁ (глю+фру)', iupac: 'Сахароза (дисахарид)', note: 'Невосстанавливающий дисахарид, обычный пищевой сахар' },
+        { name: 'Лактоза (молочный сахар)', formula: 'C₁₂H₂₂O₁₁ (гал+глю)', iupac: 'Лактоза (дисахарид)', note: 'Восстанавливающий дисахарид, содержится в молоке' },
+        { name: 'Крахмал', formula: '(C₆H₁₀O₅)ₙ (α-глю)', iupac: 'Крахмал (полисахарид)', note: 'Запасной полисахарид растений; с йодом — синее окрашивание' },
+        { name: 'Целлюлоза (клетчатка)', formula: '[C₆H₇O₂(OH)₃]ₙ (β-глю)', iupac: 'Целлюлоза (полисахарид)', note: 'Линейный полисахарид клеточных стенок растений' },
+        { name: 'Анилин', formula: 'C₆H₅NH₂', iupac: 'Фениламин', note: 'Ароматический амин, получают по реакции Зинина' },
+        { name: 'Метиламин', formula: 'CH₃-NH₂', iupac: 'Метанамин', note: 'Первичный алифатический амин, более сильное основание, чем NH₃' },
+        { name: 'Диметиламин', formula: 'CH₃-NH-CH₃', iupac: 'N-метилметанамин', note: 'Вторичный алифатический амин' },
+        { name: 'Триметиламин', formula: 'N(CH₃)₃', iupac: 'N,N-диметилметанамин', note: 'Третичный алифатический амин' },
+        { name: 'Нитробензол', formula: 'C₆H₅-NO₂', iupac: 'Нитробензол', note: 'Жёлтая маслянистая жидкость с запахом горького миндаля' },
+        { name: 'Тротил (ТНТ)', formula: 'C₆H₂(CH₃)(NO₂)₃', iupac: '2,4,6-тринитротолуол', note: 'Продукт нитрования толуола нитрующей смесью' },
+        { name: 'Пикриновая кислота', formula: 'C₆H₂(OH)(NO₂)₃', iupac: '2,4,6-тринитрофенол', note: 'Ярко-жёлтые кристаллы, проявляет сильные кислотные свойства' },
+        { name: 'Глицин', formula: 'H₂N-CH₂-COOH', iupac: '2-аминоэтановая кислота', note: 'Простейшая α-аминокислота, амфотерная' },
+        { name: 'Аланин', formula: 'CH₃-CH(NH₂)-COOH', iupac: '2-аминопропановая кислота', note: 'Заменимая α-аминокислота, входит в состав белков' },
+        { name: 'Валин', formula: '(CH₃)₂CH-CH(NH₂)-COOH', iupac: '2-амино-3-метилбутановая кислота', note: 'Незаменимая α-аминокислота с разветвлённым радикалом' },
+        { name: 'Серин', formula: 'HO-CH₂-CH(NH₂)-COOH', iupac: '2-амино-3-гидроксипропановая кислота', note: 'α-Аминокислота, содержащая спиртовую группу -OH' },
+        { name: 'Фенилаланин', formula: 'C₆H₅-CH₂-CH(NH₂)-COOH', iupac: '2-амино-3-фенилпропановая кислота', note: 'Ароматическая незаменимая α-аминокислота' }
+    ],
+    fire: [
+        { name: 'Доломит', formula: 'CaCO₃·MgCO₃', iupac: 'Карбонат кальция-магния', note: 'Природный минерал, двойная соль' },
+        { name: 'Алебастр (жжёный гипс)', formula: 'CaSO₄·0,5H₂O', iupac: 'Полугидрат сульфата кальция', note: 'Получают прокаливанием гипса' },
+        { name: 'Сильвинит', formula: 'NaCl·KCl', iupac: 'Хлорид натрия-калия', note: 'Природное сырьё для получения калийных удобрений' },
+        { name: 'Хлорная известь', formula: 'Ca(ClO)Cl', iupac: 'Хлорид-гипохлорит кальция', note: 'Смешанная соль, сильный окислитель и дезинфектор' },
+        { name: 'Криолит', formula: 'Na₃[AlF₆]', iupac: 'Гексафтороалюминат натрия', note: 'Расплав для электролитического получения алюминия' },
+        { name: 'Красная кровяная соль', formula: 'K₃[Fe(CN)₆]', iupac: 'Гексацианоферрат (III) калия', note: 'Реактив на ионы Fe²⁺ (образует турнбуллеву синь)' },
+        { name: 'Жёлтая кровяная соль', formula: 'K₄[Fe(CN)₆]', iupac: 'Гексацианоферрат (II) калия', note: 'Реактив на ионы Fe³⁺ (образует берлинскую лазурь)' },
+        { name: 'Соль Мора', formula: '(NH₄)₂Fe(SO₄)₂·6H₂O', iupac: 'Гексагидрат сульфата железа (II)-аммония', note: 'Двойная соль, устойчивый источник Fe²⁺' },
+        { name: 'Пиролюзит', formula: 'MnO₂', iupac: 'Оксид марганца (IV)', note: 'Главный минерал марганца, окислитель и катализатор' },
+        { name: 'Свинцовый сурик', formula: 'Pb₃O₄', iupac: 'Смешанный оксид свинца (II, IV)', note: 'Ярко-оранжевый пигмент (2PbO·PbO₂), сильный окислитель' },
+        { name: 'Киноварь', formula: 'HgS', iupac: 'Сульфид ртути (II)', note: 'Красный минерал, главная ртутная руда' },
+        { name: 'Сулема', formula: 'HgCl₂', iupac: 'Хлорид ртути (II)', note: 'Слабый электролит, чрезвычайно ядовитая соль' },
+        { name: 'Каломель', formula: 'Hg₂Cl₂', iupac: 'Хлорид ртути (I)', note: 'Нерастворимый белый порошок, содержит связь Hg-Hg' },
+        { name: 'Бура (тинкал)', formula: 'Na₂B₄O₇·10H₂O', iupac: 'Декагидрат тетрабората натрия', note: 'Частый реагент в олимпиадных задачах по химии бора' },
+        { name: 'Карборунд', formula: 'SiC', iupac: 'Карбид кремния', note: 'Сверхтвёрдый материал с алмазоподобной решёткой' },
+        { name: 'Ляпис', formula: 'AgNO₃', iupac: 'Нитрат серебра (I)', note: 'Качественный реактив на галогенид-ионы, разлагается на свету' },
+        { name: 'Азурит', formula: 'Cu₃(OH)₂(CO₃)₂', iupac: 'Дигидроксодикарбонат меди (II)', note: 'Ярко-синий минерал меди' },
+        { name: 'Фосген', formula: 'COCl₂', iupac: 'Дихлорид карбонила', note: 'Ядовитый газ с запахом прелого сена, хлорангидрид угольной кислоты' },
+        { name: 'Болотный газ (метан)', formula: 'CH₄', iupac: 'Метан', note: 'Простейший алкан, главный компонент природного газа' },
+        { name: 'Мезитилен', formula: '1,3,5-C₆H₃(CH₃)₃', iupac: '1,3,5-триметилбензол', note: 'Продукт тримеризации ацетона в присутствии H₂SO₄' },
+        { name: 'Антрацен', formula: 'C₁₄H₁₀', iupac: 'Антрацен', note: 'Трициклический арен с тремя линейно конденсированными кольцами' },
+        { name: 'Аллен', formula: 'CH₂=C=CH₂', iupac: 'Пропадиен', note: 'Простейший кумулированный алкадиен (sp-гибридизация центрального C)' },
+        { name: 'Древесный спирт', formula: 'CH₃-OH', iupac: 'Метанол', note: 'Простейший одноатомный спирт, сильный яд' },
+        { name: 'Винный спирт', formula: 'CH₃-CH₂-OH', iupac: 'Этанол', note: 'Образуется при спиртовом брожении глюкозы' },
+        { name: 'Диэтиловый эфир', formula: 'C₂H₅-O-C₂H₅', iupac: 'Этоксиэтан', note: 'Простой эфир, продукт межмолекулярной дегидратации этанола' },
+        { name: 'Акролеин', formula: 'CH₂=CH-CHO', iupac: 'Пропеналь', note: 'Непредельный альдегид с резким запахом (дегидратация глицерина)' },
+        { name: 'Малоновая кислота', formula: 'HOOC-CH₂-COOH', iupac: 'Пропандиовая кислота', note: 'Двухосновная кислота (C₃), при нагревании декарбоксилируется' },
+        { name: 'Янтарная кислота', formula: 'HOOC-(CH₂)₂-COOH', iupac: 'Бутандиовая кислота', note: 'Двухосновная кислота (C₄), даёт циклический ангидрид' },
+        { name: 'Молочная кислота', formula: 'CH₃-CH(OH)-COOH', iupac: '2-гидроксипропановая кислота', note: 'Образуется при молочнокислом брожении глюкозы' },
+        { name: 'Пировиноградная кислота', formula: 'CH₃-CO-COOH', iupac: '2-оксопропановая кислота', note: 'Ключевой метаболит гликолиза' },
+        { name: 'Глиоксаль', formula: 'OHC-CHO', iupac: 'Этандиаль', note: 'Простейший диальдегид, продукт окисления этиленгликоля' },
+        { name: 'Адипиновая кислота', formula: 'HOOC-(CH₂)₄-COOH', iupac: 'Гександиовая кислота', note: 'Мономер для производства нейлона-6,6' },
+        { name: 'Гидрохинон', formula: '1,4-C₆H₄(OH)₂', iupac: 'Бензолдиол-1,4', note: 'Двухатомный фенол, сильный восстановитель (проявитель)' },
+        { name: 'Пирокатехин', formula: '1,2-C₆H₄(OH)₂', iupac: 'Бензолдиол-1,2', note: 'Двухатомный орто-фенол, даёт зелёное окрашивание с FeCl₃' },
+        { name: 'Терефталевая кислота', formula: '1,4-C₆H₄(COOH)₂', iupac: 'Бензол-1,4-дикарбоновая кислота', note: 'Продукт окисления пара-ксилола, мономер для ПЭТФ (лавсана)' },
+        { name: 'Пиридин', formula: 'C₅H₅N', iupac: 'Пиридин', note: 'Шестичленный ароматический гетероцикл с одним атомом N' },
+        { name: 'Пиррол', formula: 'C₄H₅N', iupac: 'Пиррол', note: 'Пятичленный ароматический гетероцикл, фрагмент гемоглобина' },
+        { name: 'Мочевина (карбамид)', formula: '(NH₂)₂CO', iupac: 'Диамид угольной кислоты', note: 'Первое органическое вещество, синтезированное из неорганического (Вёлер)' },
+        { name: 'Уротропин', formula: '(CH₂)₆N₄', iupac: 'Гексаметилентетрамин', note: 'Продукт конденсации формальдегида с аммиаком (сухое горючее)' },
+        { name: 'Имидазол', formula: 'C₃H₄N₂', iupac: '1,3-диазол', note: 'Пятичленный гетероцикл с двумя атомами N, входит в состав гистидина' },
+        { name: 'Индол', formula: 'C₈H₇N', iupac: '2,3-бензопиррол', note: 'Ароматический гетероцикл, входит в состав триптофана и серотонина' },
+        { name: 'Хинолин', formula: 'C₉H₇N', iupac: '2,3-бензопиридин', note: 'Конденсированный гетероцикл (бензол + пиридин), реакция Скраупа' }
+    ]
+};
+
+let chemSolved = { forest: new Set(), swamp: new Set(), cave: new Set(), fire: new Set() };
+
+function tryCraftItems(id1, id2) {
+    if (!id1 || !id2 || id1 === id2) return false;
+    const recipe = CRAFT_RECIPES.find(r => (r.a === id1 && r.b === id2) || (r.a === id2 && r.b === id1));
+    if (!recipe) {
+        AudioSys.error();
+        showToast('Эти предметы не соединяются — попробуй другую пару.');
+        return false;
+    }
+    removeItem(id1);
+    removeItem(id2);
+    addItem(recipe.result);
+    selectedItemId = recipe.result;
+    AudioSys.seal();
+    showToast(`Скрещивание! Получено: ${ITEMS_DB[recipe.result].icon} ${ITEMS_DB[recipe.result].name}`);
+    renderInventory();
+    return true;
+}
+
+function spawnCelebration(x, y, count = 34) {
+    const colors = ['#facc15', '#fde047', '#fb923c', '#4ade80', '#38bdf8', '#f472b6'];
+    for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+        const spd = 1.8 + Math.random() * 4.5;
+        confettiParticles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2.6,
+            r: 3.5 + Math.random() * 3.5,
+            color: colors[i % colors.length],
+            life: 1.1 + Math.random() * 0.6
+        });
+    }
+}
+
+let activeCodexBiome = 'forest';
+function renderCodex() {
+    const tabs = document.getElementById('codexTabs');
+    const listEl = document.getElementById('codexList');
+    if (!tabs || !listEl) return;
+    tabs.innerHTML = '';
+    BIOME_KEYS.forEach(k => {
+        const b = biomes[k];
+        const solvedCount = chemSolved[k].size;
+        const total = CHEM_DB[k].length;
+        const btn = document.createElement('button');
+        btn.className = `px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition ${
+            k === activeCodexBiome
+                ? 'bg-[#f5b942] border-[#6b390c] text-[#3b1d04]'
+                : 'bg-[#fff9eb] border-[#c8a36e] text-[#5e3512] hover:bg-[#fde68a]'
+        }`;
+        btn.textContent = `${b.shortName} (${solvedCount}/${total})`;
+        btn.onclick = () => { activeCodexBiome = k; renderCodex(); };
+        tabs.appendChild(btn);
+    });
+
+    listEl.innerHTML = '';
+    const solved = chemSolved[activeCodexBiome];
+    if (solved.size === 0) {
+        listEl.innerHTML = `<div class="bg-[#fff9eb] border-2 border-dashed border-[#c8a36e] rounded-2xl p-6 text-center text-sm font-extrabold text-[#7d4e24]">В этом биоме пока нет изученных веществ. Поговори с вождём и сдай экзамен!</div>`;
+        return;
+    }
+    CHEM_DB[activeCodexBiome].forEach((item, idx) => {
+        if (!solved.has(idx)) return;
+        const card = document.createElement('div');
+        card.className = 'bg-[#fffdf5] border-2 border-[#c8a36e] rounded-xl p-3 flex flex-col gap-0.5 shadow-sm';
+        card.innerHTML = `
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="font-extrabold text-[#3b1d04] text-sm sm:text-base">${item.name}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-[#fef3c7] border border-[#d97706] font-black text-[#92400e] text-xs sm:text-sm">${item.formula}</span>
+            </div>
+            <div class="text-xs font-bold text-[#15803d]">ИЮПАК: ${item.iupac}</div>
+            <div class="text-xs text-[#5e3512]">${item.note}</div>
+        `;
+        listEl.appendChild(card);
+    });
+}
+
+function showToast(msg) {
+    const el = document.getElementById('toastMsg');
+    if (!el) return;
+    const inner = el.firstElementChild;
+    if (inner) inner.textContent = msg;
+    el.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function renderMinimap() {
+    const grid = document.getElementById('minimapGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const sub = document.getElementById('biomeSubtitle');
+    if (sub && biomes[currentBiomeId]) sub.textContent = biomes[currentBiomeId].name;
+
+    const sealsCount = BIOME_KEYS.filter(k => seals[k]).length;
+    const sEl = document.getElementById('hudSealsCount');
+    if (sEl) sEl.textContent = `${sealsCount}/4`;
+
+    const totalChem = BIOME_KEYS.reduce((acc, k) => acc + CHEM_DB[k].length, 0);
+    const solvedChem = BIOME_KEYS.reduce((acc, k) => acc + chemSolved[k].size, 0);
+    const cEl = document.getElementById('hudChemCount');
+    if (cEl) cEl.textContent = `${solvedChem}/${totalChem}`;
+
+    BIOME_KEYS.forEach((k, idx) => {
+        const b = biomes[k];
+        const unlocked = idx === 0 || seals[BIOME_KEYS[idx - 1]] || seals[k];
+        const cell = document.createElement('button');
+        cell.className = `minimap-cell px-2 py-2 text-left text-xs font-extrabold text-white flex flex-col justify-between min-h-[48px] ${
+            k === currentBiomeId ? 'current' : ''
+        } ${unlocked ? '' : 'opacity-50 grayscale'}`;
+        cell.style.background = `linear-gradient(135deg, ${b.mapColor} 0%, #2b1a0e 140%)`;
+        cell.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+                <span>${b.shortName}</span>
+                <span>${seals[k] ? '✅' : unlocked ? (k === currentBiomeId ? '📍' : '✨') : '🔒'}</span>
+            </div>
+            <div class="text-[10px] opacity-90">${chemSolved[k].size}/${CHEM_DB[k].length}</div>
+        `;
+        cell.onclick = () => {
+            if (!unlocked) {
+                AudioSys.error();
+                showToast(`Сначала получите Печать биома «${biomes[BIOME_KEYS[idx - 1]].shortName}»!`);
+                return;
+            }
+            switchBiome(k, 210);
+        };
+        grid.appendChild(cell);
+    });
+}
+
+function renderInventory() {
+    const container = document.getElementById('invSlots');
+    const label = document.getElementById('selectedItemLabel');
+    if (!container) return;
+    container.innerHTML = '';
+
+    if (inventory.length === 0) {
+        container.innerHTML = '<div class="text-xs font-extrabold text-[#fff2c2]/80 px-2">Пока пусто</div>';
+        if (label) label.textContent = 'Ничего не выбрано';
+        return;
+    }
+
+    inventory.forEach(id => {
+        const item = ITEMS_DB[id];
+        if (!item) return;
+        const slot = document.createElement('button');
+        slot.className = `inv-slot ${selectedItemId === id ? 'selected' : ''}`;
+        slot.title = `${item.name} — ${item.desc}`;
+        slot.textContent = item.icon;
+        slot.onclick = () => {
+            AudioSys.init();
+            if (selectedItemId && selectedItemId !== id) {
+                if (tryCraftItems(selectedItemId, id)) return;
+            }
+            selectedItemId = selectedItemId === id ? null : id;
+            renderInventory();
+        };
+        container.appendChild(slot);
+    });
+
+    if (label) {
+        label.textContent = selectedItemId && ITEMS_DB[selectedItemId]
+            ? `${ITEMS_DB[selectedItemId].icon} ${ITEMS_DB[selectedItemId].name}`
+            : 'Ничего не выбрано';
+    }
+}
+
+function openDialogue(npc, text, choices = []) {
+    if (dialogueTypeTimer) { clearInterval(dialogueTypeTimer); dialogueTypeTimer = null; }
+    dialogueOpen = true;
+    activeDialogueNpc = npc;
+    isNpcSpeaking = true;
+
+    document.getElementById('dialogueName').textContent = npc.name;
+    document.getElementById('dialogueRole').textContent = npc.role || 'Прихвостень';
+    const textEl = document.getElementById('dialogueText');
+    const choicesEl = document.getElementById('dialogueChoices');
+    textEl.textContent = '';
+    choicesEl.innerHTML = '';
+    document.getElementById('dialogueBox').classList.remove('hidden');
+
+    let i = 0;
+    dialogueTypeTimer = setInterval(() => {
+        textEl.textContent += text[i] || '';
+        if (i % 3 === 0) AudioSys.mumble(npc.voice || 220, npc.type);
+        i++;
+        if (i >= text.length) {
+            clearInterval(dialogueTypeTimer);
+            dialogueTypeTimer = null;
+            isNpcSpeaking = false;
+        }
+    }, 18);
+
+    choices.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'dialogue-choice';
+        btn.textContent = c.label;
+        btn.onclick = () => {
+            AudioSys.init();
+            if (c.action) c.action();
+        };
+        choicesEl.appendChild(btn);
+    });
+    renderPortrait();
+}
+
+function talkToExtraNpc(b, npcData, usedItem) {
+    const done = extraNpcQuests[npcData.id];
+    const finish = () => {
+        removeItem(npcData.reqItem);
+        extraNpcQuests[npcData.id] = true;
+        if (npcData.rewardItem) addItem(npcData.rewardItem);
+        spawnCelebration(npcData.x, npcData.y - 75, 28);
+        AudioSys.seal();
+        saveGameState();
+        return openDialogue(npcData, npcData.doneMsg, [{ label: 'Отлично!', action: closeDialogue }]);
+    };
+
+    if (!done && (usedItem === npcData.reqItem || inventory.includes(npcData.reqItem))) {
+        return openDialogue(npcData, `О! Я вижу, у тебя есть ${ITEMS_DB[npcData.reqItem].name}. Передашь мне?`, [
+            { label: `Отдать ${ITEMS_DB[npcData.reqItem].icon} ${ITEMS_DB[npcData.reqItem].name}`, action: finish },
+            { label: 'Позже', action: closeDialogue }
+        ]);
+    }
+    if (done) {
+        spawnCelebration(npcData.x, npcData.y - 75, 16);
+        return openDialogue(npcData, 'Спасибо ещё раз за помощь! Удачи в испытании у вождя!', [
+            { label: 'До встречи!', action: closeDialogue }
+        ]);
+    }
+    return openDialogue(npcData, `Привет, Фаддей! Мне очень нужен предмет: ${npcData.reqLabel}.`, [
+        { label: 'Понял, найду!', action: closeDialogue }
+    ]);
+}
+
+function talkToHelper(b, usedItem) {
+    const helper = b.helper;
+    const reqMap = { forest: 'forest_lantern', swamp: 'swamp_wreath', cave: 'cave_chime', fire: 'fire_hearth' };
+    const relicMap = { forest: 'forest_relic', swamp: 'swamp_relic', cave: 'cave_relic', fire: 'fire_relic' };
+    const reqId = reqMap[b.id];
+    const relicId = relicMap[b.id];
+    const done = helperQuests[b.id];
+
+    const finish = () => {
+        removeItem(reqId);
+        helperQuests[b.id] = true;
+        addItem(relicId);
+        spawnCelebration(helper.x, helper.y - 75, 32);
+        AudioSys.seal();
+        saveGameState();
+        return openDialogue(helper, `Ура! Держи ${ITEMS_DB[relicId].name} — отнеси его вождю ${b.npc.name}, чтобы открыть экзамен!`, [
+            { label: 'Иду к вождю!', action: closeDialogue }
+        ]);
+    };
+
+    if (!done && (usedItem === reqId || inventory.includes(reqId))) {
+        return openDialogue(helper, `У тебя готов ${ITEMS_DB[reqId].name}! Передашь мне?`, [
+            { label: `Отдать ${ITEMS_DB[reqId].icon} ${ITEMS_DB[reqId].name}`, action: finish },
+            { label: 'Позже', action: closeDialogue }
+        ]);
+    }
+    if (done) {
+        spawnCelebration(helper.x, helper.y - 75, 18);
+        return openDialogue(helper, `Ты молодец! Не забудь отдать ${ITEMS_DB[relicId].name} вождю ${b.npc.name}.`, [
+            { label: 'Спасибо!', action: closeDialogue }
+        ]);
+    }
+    return openDialogue(helper, `Привет! Чтобы получить знак для вождя, принеси мне ${ITEMS_DB[reqId].icon} ${ITEMS_DB[reqId].name}.`, [
+        { label: 'Хорошо!', action: closeDialogue }
+    ]);
+}
+
+function talkToNpc(b, usedItem) {
+    const npc = b.npc;
+    const relicMap = { forest: 'forest_relic', swamp: 'swamp_relic', cave: 'cave_relic', fire: 'fire_relic' };
+    const relicId = relicMap[b.id];
+
+    const cauldron = biomes.swamp.hotspots.find(h => h.id === 'swamp_cauldron');
+    if (b.id === 'swamp' && !inventory.includes('empty_flask') && cauldron && !cauldron.taken) {
+        addItem('empty_flask');
+        showToast('Бульк дал вам Пустой Флакон для Изумрудного Родника!');
+    }
+
+    if (!mainItemDone[b.id] && (usedItem === relicId || inventory.includes(relicId))) {
+        return openDialogue(npc, `Ты принёс ${ITEMS_DB[relicId].icon} ${ITEMS_DB[relicId].name}! Теперь я допущу тебя к испытанию по тривиальным названиям.`, [
+            {
+                label: `Отдать ${ITEMS_DB[relicId].name} и начать экзамен`,
+                action: () => {
+                    removeItem(relicId);
+                    mainItemDone[b.id] = true;
+                    AudioSys.seal();
+                    saveGameState();
+                    askChemQuestion(b);
+                }
+            },
+            { label: 'Позже', action: closeDialogue }
+        ]);
+    }
+
+    const canDoChem = mainItemDone[b.id] || seals[b.id];
+    const chemBtnLabel = seals[b.id]
+        ? `Повторить вещества (${chemSolved[b.id].size}/${CHEM_DB[b.id].length})`
+        : `Сдать экзамен (${chemSolved[b.id].size}/${CHEM_DB[b.id].length})`;
+    const openChemOrHint = () => {
+        if (canDoChem) askChemQuestion(b);
+        else openDialogue(npc, `Сначала помоги прихвостням и принеси мне ${ITEMS_DB[relicId].icon} ${ITEMS_DB[relicId].name}.`, [
+            { label: 'Понял!', action: closeDialogue }
+        ]);
+    };
+
+    const greeting = seals[b.id]
+        ? `Привет, учёный Фаддей! Печать биома «${b.shortName}» уже твоя. Хочешь повторить тривиальные названия?`
+        : canDoChem
+            ? `Отлично! Чтобы получить Печать биома «${b.shortName}», назови все ${CHEM_DB[b.id].length} веществ этого уровня.`
+            : `Привет, Фаддей! Я — ${npc.name}. Помоги моим прихвостням собрать ${ITEMS_DB[relicId].icon} ${ITEMS_DB[relicId].name}, и тогда начнём экзамен!`;
+
+    const ch = [
+        { label: canDoChem ? chemBtnLabel : `Как получить ${ITEMS_DB[relicId].name}?`, action: openChemOrHint },
+        { label: 'Закрыть', action: closeDialogue }
+    ];
+    openDialogue(npc, greeting, ch);
+}
+
+function askChemQuestion(b) {
+    const npc = b.npc;
+    const list = CHEM_DB[b.id];
+    const solved = chemSolved[b.id];
+    const remaining = [];
+    for (let i = 0; i < list.length; i++) {
+        if (!solved.has(i)) remaining.push(i);
+    }
+
+    if (remaining.length === 0) {
+        return openDialogue(npc, `Невероятно, учёный Фаддей! Ты назвал все ${list.length}/${list.length} веществ этого уровня!`, [
+            { label: 'Повторить случайное вещество', action: () => presentChemItem(b, Math.floor(Math.random() * list.length)) },
+            { label: 'Закрыть', action: closeDialogue }
+        ]);
+    }
+
+    const q = chemReviewQueue[b.id];
+    let idx = null;
+    while (q.length > 0 && idx === null) {
+        const candidate = q.shift();
+        if (!solved.has(candidate)) idx = candidate;
+    }
+    if (idx === null) idx = remaining[Math.floor(Math.random() * remaining.length)];
+    presentChemItem(b, idx);
+}
+
+function presentChemItem(b, idx, hintShown = false) {
+    const npc = b.npc;
+    const list = CHEM_DB[b.id];
+    const target = list[idx];
+    const askByFormula = Math.random() < 0.5;
+
+    const options = [target];
+    while (options.length < 3) {
+        const candidate = list[Math.floor(Math.random() * list.length)];
+        if (!options.includes(candidate)) options.push(candidate);
+    }
+    options.sort(() => Math.random() - 0.5);
+
+    const streakTxt = chemStreak > 1 ? ` · 🔥 Серия: ${chemStreak}` : '';
+    const hintTxt = hintShown ? `\n💡 Подсказка: ${target.note}` : '';
+    const prompt = (askByFormula
+        ? `Проверка знаний (${chemSolved[b.id].size}/${list.length}${streakTxt}): как называется вещество с формулой ${target.formula} (${target.iupac})?`
+        : `Проверка знаний (${chemSolved[b.id].size}/${list.length}${streakTxt}): какая формула у вещества «${target.name}» (${target.iupac})?`) + hintTxt;
+
+    const choices = options.map(opt => ({
+        label: askByFormula ? opt.name : opt.formula,
+        action: () => {
+            if (opt === target) {
+                chemStreak++;
+                chemSolved[b.id].add(idx);
+                AudioSys.pickup();
+                renderMinimap();
+                const totalSolved = BIOME_KEYS.reduce((acc, k) => acc + chemSolved[k].size, 0);
+                if (totalSolved % 3 === 0) {
+                    saveGameState();
+                    showToast(`Прогресс сохранён! (${totalSolved} правильных ответов)`);
+                }
+                if (!seals[b.id] && chemSolved[b.id].size >= list.length) {
+                    const sealMap = { forest: 'seal_forest', swamp: 'seal_swamp', cave: 'seal_cave', fire: 'seal_fire' };
+                    seals[b.id] = true;
+                    addItem(sealMap[b.id]);
+                    AudioSys.seal();
+                    spawnCelebration(b.npc.x, b.npc.y - 90, 52);
+                    renderMinimap();
+                    saveGameState();
+                    const curIdx = BIOME_KEYS.indexOf(b.id);
+                    let winMsg = `Невероятно! Ты прошёл 100% веществ этого биома (${list.length}/${list.length})! ${target.name} — ${target.formula} (${target.iupac}). Ты получаешь Печать этого биома!`;
+                    if (curIdx >= 0 && curIdx < BIOME_KEYS.length - 1) {
+                        winMsg += ` Открыт новый биом: «${biomes[BIOME_KEYS[curIdx + 1]].shortName}»!`;
+                    }
+                    return openDialogue(npc, winMsg, [
+                        { label: 'Ещё вопрос по веществам', action: () => askChemQuestion(b) },
+                        { label: 'Забрать Печать!', action: () => { closeDialogue(); checkVictory(); } }
+                    ]);
+                }
+                const comboMsg = chemStreak >= 3 ? ` 🔥 Серия: ${chemStreak} подряд!` : '';
+                openDialogue(npc, `Верно!${comboMsg} ${target.name} — ${target.formula} (${target.iupac}). ${target.note}. (${chemSolved[b.id].size}/${list.length})`, [
+                    { label: 'Ещё вопрос по веществам', action: () => askChemQuestion(b) },
+                    { label: 'Продолжить прогулку', action: closeDialogue }
+                ]);
+            } else {
+                chemStreak = 0;
+                if (!chemReviewQueue[b.id].includes(idx)) chemReviewQueue[b.id].push(idx);
+                AudioSys.error();
+                openDialogue(npc, `Не совсем! Правильный ответ: ${target.name} — ${target.formula} (${target.iupac}). ${target.note}. (Мы ещё вернёмся к этому веществу!)`, [
+                    { label: 'Попробовать другое вещество', action: () => askChemQuestion(b) },
+                    { label: 'Закрыть', action: closeDialogue }
+                ]);
+            }
+        }
+    }));
+    if (!hintShown) {
+        choices.push({ label: '💡 Подсказка (примечание)', action: () => presentChemItem(b, idx, true) });
+    }
+    choices.push({ label: 'Назад', action: closeDialogue });
+
+    openDialogue(npc, prompt, choices);
+}
+
+function closeDialogue() {
+    if (dialogueTypeTimer) { clearInterval(dialogueTypeTimer); dialogueTypeTimer = null; }
+    dialogueOpen = false;
+    activeDialogueNpc = null;
+    isNpcSpeaking = false;
+    document.getElementById('dialogueBox').classList.add('hidden');
+}
+
+function renderPortrait() {
+    if (!dialogueOpen || !activeDialogueNpc) return;
+    const pCanvas = document.getElementById('portraitCanvas');
+    const pCtx = pCanvas.getContext('2d');
+    const w = pCanvas.width;
+    const h = pCanvas.height;
+    pCtx.clearRect(0, 0, w, h);
+
+    const cfg = {
+        brown: { offsetY: 162, scale: 1.85 },
+        green: { offsetY: 160, scale: 1.9 },
+        blue:  { offsetY: 158, scale: 1.88 },
+        red:   { offsetY: 162, scale: 1.9 }
+    }[activeDialogueNpc.type] || { offsetY: 160, scale: 1.88 };
+
+    drawMinion(
+        pCtx,
+        activeDialogueNpc.type,
+        w / 2,
+        h / 2 + cfg.offsetY,
+        cfg.scale,
+        globalTime,
+        true,
+        'rgba(255,255,255,0.45)',
+        { talking: isNpcSpeaking, isBoss: Boolean(activeDialogueNpc.isBoss) }
+    );
+}
+
+// --- 8. МОДЕЛИ ПЕРСОНАЖЕЙ И ОБЪЕКТОВ ---
+function drawContactShadow(targetCtx, x, y, rx, ry, alpha = 0.45) {
+    targetCtx.save();
+    targetCtx.fillStyle = `rgba(18, 10, 4, ${alpha})`;
+    targetCtx.beginPath();
+    targetCtx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+}
+
+function drawFaddey(targetCtx, x, y, facing, s, animTime, blink, rimColor) {
+    const isMoving = Math.hypot(player.vx, player.vy) > 0.3;
+    const walk = isMoving ? Math.sin(animTime) : 0;
+    const breathe = Math.sin(globalTime * 2.8) * 1.6;
+    const slosh = isMoving ? Math.sin(animTime * 1.2) * 0.14 : Math.sin(globalTime * 2.1) * 0.05;
+
+    targetCtx.save();
+    targetCtx.translate(x, y);
+    drawContactShadow(targetCtx, 0, 2, 32 * s, 10 * s, 0.48);
+    targetCtx.scale(facing * s, s);
+
+    const drawShoe = (sx, isFront) => {
+        targetCtx.save();
+        targetCtx.translate(sx, -2);
+        targetCtx.fillStyle = isFront ? '#6b21a8' : '#581c87';
+        targetCtx.strokeStyle = '#2e1065';
+        targetCtx.lineWidth = 1.6;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-10, -11);
+        targetCtx.lineTo(-10, -2);
+        targetCtx.lineTo(-10, 0);
+        targetCtx.lineTo(14, 0);
+        targetCtx.quadraticCurveTo(17, -2, 16, -5.5);
+        targetCtx.quadraticCurveTo(14, -9, 6, -9);
+        targetCtx.lineTo(2, -13);
+        targetCtx.lineTo(-9, -13);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = '#1e1b4b';
+        targetCtx.beginPath();
+        targetCtx.roundRect(-10.5, -2.5, 26.5, 3.2, 1.5);
+        targetCtx.fill();
+        targetCtx.beginPath();
+        targetCtx.roundRect(-10.5, -3.5, 8.5, 4.2, 1.2);
+        targetCtx.fill();
+
+        targetCtx.strokeStyle = '#e9d5ff';
+        targetCtx.lineWidth = 1.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-1, -11.2); targetCtx.lineTo(3, -10.5);
+        targetCtx.moveTo(1, -9.2); targetCtx.lineTo(5, -8.5);
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = 'rgba(216, 180, 254, 0.42)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(9.5, -6.2, 4.5, 1.6, 0.15, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+    };
+    drawShoe(-8 + walk * 9, false);
+    drawShoe(8 - walk * 9, true);
+
+    const pantsGrad = targetCtx.createLinearGradient(-18, -42, 18, -8);
+    pantsGrad.addColorStop(0, '#16a34a');
+    pantsGrad.addColorStop(0.6, '#15803d');
+    pantsGrad.addColorStop(1, '#14532d');
+    targetCtx.fillStyle = pantsGrad;
+    targetCtx.strokeStyle = '#052e16';
+    targetCtx.lineWidth = 1.8;
+    targetCtx.beginPath();
+    targetCtx.roundRect(-17 + walk * 7, -40, 15, 32, 6);
+    targetCtx.fill(); targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.roundRect(1 - walk * 7, -40, 16, 32, 6);
+    targetCtx.fill(); targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.roundRect(-18, -46, 36, 16, 6);
+    targetCtx.fill();
+
+    targetCtx.save();
+    targetCtx.translate(0, breathe);
+
+    const coatBackGrad = targetCtx.createLinearGradient(-28, -72, 24, -18);
+    coatBackGrad.addColorStop(0, '#f8fafc');
+    coatBackGrad.addColorStop(0.6, '#cbd5e1');
+    coatBackGrad.addColorStop(1, '#94a3b8');
+    targetCtx.fillStyle = coatBackGrad;
+    targetCtx.strokeStyle = '#1e293b';
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-18, -72);
+    targetCtx.lineTo(-30 - walk * 4, -22);
+    targetCtx.lineTo(-10, -24);
+    targetCtx.lineTo(14, -22);
+    targetCtx.lineTo(24, -72);
+    targetCtx.closePath();
+    targetCtx.fill(); targetCtx.stroke();
+
+    targetCtx.fillStyle = '#475569';
+    targetCtx.beginPath();
+    targetCtx.roundRect(-14, -72, 28, 30, 6);
+    targetCtx.fill();
+    targetCtx.fillStyle = '#0f172a';
+    targetCtx.beginPath();
+    targetCtx.moveTo(0, -72);
+    targetCtx.lineTo(5, -67);
+    targetCtx.lineTo(3, -46);
+    targetCtx.lineTo(-3, -46);
+    targetCtx.lineTo(-5, -67);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    const vestGrad = targetCtx.createLinearGradient(-16, -70, 16, -40);
+    vestGrad.addColorStop(0, '#9333ea');
+    vestGrad.addColorStop(0.6, '#6b21a8');
+    vestGrad.addColorStop(1, '#3b0764');
+    targetCtx.fillStyle = vestGrad;
+    targetCtx.strokeStyle = '#2e1065';
+    targetCtx.lineWidth = 1.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-16, -72);
+    targetCtx.lineTo(-5, -52);
+    targetCtx.lineTo(5, -52);
+    targetCtx.lineTo(16, -72);
+    targetCtx.lineTo(17, -41);
+    targetCtx.lineTo(0, -37);
+    targetCtx.lineTo(-17, -41);
+    targetCtx.closePath();
+    targetCtx.fill(); targetCtx.stroke();
+    targetCtx.fillStyle = '#e2e8f0';
+    targetCtx.beginPath();
+    targetCtx.arc(0, -49, 1.8, 0, Math.PI * 2);
+    targetCtx.arc(0, -43, 1.8, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    const coatGrad = targetCtx.createLinearGradient(-22, -74, 24, -18);
+    coatGrad.addColorStop(0, '#ffffff');
+    coatGrad.addColorStop(0.65, '#e2e8f0');
+    coatGrad.addColorStop(1, '#94a3b8');
+    targetCtx.fillStyle = coatGrad;
+    targetCtx.strokeStyle = '#1e293b';
+    targetCtx.lineWidth = 2;
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(-12, -74);
+    targetCtx.lineTo(-22, -70);
+    targetCtx.lineTo(-26 - walk * 3, -24);
+    targetCtx.lineTo(-10, -26);
+    targetCtx.lineTo(-10, -52);
+    targetCtx.closePath();
+    targetCtx.fill(); targetCtx.stroke();
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(12, -74);
+    targetCtx.lineTo(22, -70);
+    targetCtx.lineTo(25 + walk * 3, -25);
+    targetCtx.lineTo(9, -27);
+    targetCtx.lineTo(9, -52);
+    targetCtx.closePath();
+    targetCtx.fill(); targetCtx.stroke();
+
+    targetCtx.strokeStyle = '#cbd5e1';
+    targetCtx.lineWidth = 10;
+    targetCtx.lineCap = 'round';
+    targetCtx.beginPath();
+    targetCtx.moveTo(-16, -66);
+    targetCtx.lineTo(-22, -48);
+    targetCtx.lineTo(-14, -36);
+    targetCtx.stroke();
+    targetCtx.fillStyle = '#f5c396';
+    targetCtx.beginPath(); targetCtx.arc(-13, -35, 5, 0, Math.PI * 2); targetCtx.fill();
+
+    const handX = 36 + walk * 3;
+    const handY = -62 + Math.sin(globalTime * 2.5) * 1.5;
+    targetCtx.strokeStyle = '#f8fafc';
+    targetCtx.lineWidth = 10.5;
+    targetCtx.beginPath();
+    targetCtx.moveTo(16, -66);
+    targetCtx.lineTo(handX - 4, handY + 2);
+    targetCtx.stroke();
+    targetCtx.strokeStyle = '#1e293b';
+    targetCtx.lineWidth = 1.6;
+    targetCtx.stroke();
+
+    const isPouring = player.flaskPourTimer > 0;
+    const pourTilt = isPouring ? 1.15 : slosh * 0.45;
+    targetCtx.save();
+    targetCtx.translate(handX + 8, handY - 12);
+    targetCtx.rotate(pourTilt);
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    targetCtx.strokeStyle = '#1e293b';
+    targetCtx.lineWidth = 1.8;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-4, -18);
+    targetCtx.lineTo(4, -18);
+    targetCtx.lineTo(4, -8);
+    targetCtx.lineTo(15, 13);
+    targetCtx.quadraticCurveTo(0, 17, -15, 13);
+    targetCtx.lineTo(-4, -8);
+    targetCtx.closePath();
+    targetCtx.fill();
+    const lvl = Math.max(0.08, Math.min(1, player.flaskLevel));
+    const liqTopY = 14 - lvl * 14;
+    targetCtx.save();
+    targetCtx.clip();
+    const liqGrad = targetCtx.createLinearGradient(0, liqTopY, 0, 16);
+    liqGrad.addColorStop(0, '#fef08a');
+    liqGrad.addColorStop(0.5, '#facc15');
+    liqGrad.addColorStop(1, '#ca8a04');
+    targetCtx.fillStyle = liqGrad;
+    targetCtx.shadowColor = '#facc15';
+    targetCtx.shadowBlur = 10;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-18, liqTopY + slosh * 8);
+    targetCtx.lineTo(18, liqTopY - slosh * 8);
+    targetCtx.lineTo(18, 20);
+    targetCtx.lineTo(-18, 20);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.shadowBlur = 0;
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    const bubOff = (globalTime * 18) % 14;
+    targetCtx.beginPath();
+    targetCtx.arc(-4, 12 - bubOff * 0.7, 1.8, 0, Math.PI * 2);
+    targetCtx.arc(4, 13 - ((bubOff + 6) % 14) * 0.7, 1.5, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.restore();
+    targetCtx.beginPath();
+    targetCtx.moveTo(-4, -18); targetCtx.lineTo(4, -18); targetCtx.lineTo(4, -8);
+    targetCtx.lineTo(15, 13); targetCtx.quadraticCurveTo(0, 17, -15, 13); targetCtx.lineTo(-4, -8);
+    targetCtx.closePath(); targetCtx.stroke();
+    targetCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+    targetCtx.lineWidth = 2;
+    targetCtx.beginPath(); targetCtx.moveTo(-3, -6); targetCtx.lineTo(-10, 9); targetCtx.stroke();
+    targetCtx.restore();
+
+    targetCtx.fillStyle = '#f5c396';
+    targetCtx.strokeStyle = '#92400e';
+    targetCtx.lineWidth = 1.4;
+    targetCtx.beginPath(); targetCtx.arc(handX + 2, handY - 1, 5.5, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
+
+    targetCtx.translate(0, Math.sin(animTime * 2) * (isMoving ? 1.4 : 0));
+
+    const headGrad = targetCtx.createRadialGradient(4, -95, 4, 0, -90, 24);
+    headGrad.addColorStop(0, '#ffe8d1');
+    headGrad.addColorStop(0.65, '#f5c396');
+    headGrad.addColorStop(1, '#c88b5f');
+    targetCtx.fillStyle = headGrad;
+    targetCtx.strokeStyle = rimColor;
+    targetCtx.lineWidth = 1.6;
+    targetCtx.beginPath();
+    targetCtx.ellipse(2, -91, 16.5, 21.5, -0.05, 0, Math.PI * 2);
+    targetCtx.fill(); targetCtx.stroke();
+
+    const curls = [
+        [-14, -100, 7.2], [-17, -107, 7.8], [-12, -113, 8.2],
+        [-5, -117, 8.8], [3, -118, 9.0], [11, -115, 8.2],
+        [16, -108, 7.8], [15, -101, 6.6], [-2, -110, 8.5],
+        [6, -109, 8.0], [-9, -106, 7.5], [12, -103, 6.5]
+    ];
+    targetCtx.fillStyle = '#111827';
+    targetCtx.strokeStyle = '#030712';
+    targetCtx.lineWidth = 1.2;
+    curls.forEach(([cx, cy, cr]) => {
+        targetCtx.beginPath();
+        targetCtx.arc(cx, cy, cr, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+    });
+    targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+    targetCtx.lineWidth = 1.5;
+    targetCtx.lineCap = 'round';
+    [[-12, -112, 4.2], [-4, -116, 4.8], [4, -117, 5.0], [11, -114, 4.2], [-1, -109, 4.2]].forEach(([cx, cy, cr]) => {
+        targetCtx.beginPath();
+        targetCtx.arc(cx, cy, cr, -2.5, -0.9);
+        targetCtx.stroke();
+    });
+
+    targetCtx.fillStyle = '#1f2937';
+    targetCtx.beginPath();
+    targetCtx.moveTo(-12, -80);
+    targetCtx.quadraticCurveTo(-8, -68, 4, -67);
+    targetCtx.quadraticCurveTo(15, -69, 17, -81);
+    targetCtx.quadraticCurveTo(12, -73, 4, -73);
+    targetCtx.quadraticCurveTo(-6, -73, -12, -80);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.fillStyle = '#1e1b18';
+    targetCtx.beginPath();
+    targetCtx.moveTo(-8, -81);
+    targetCtx.quadraticCurveTo(4, -71, 14, -81);
+    targetCtx.quadraticCurveTo(4, -78, -8, -81);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.fillStyle = '#ffffff';
+    targetCtx.beginPath();
+    targetCtx.moveTo(-5, -80);
+    targetCtx.quadraticCurveTo(4, -75, 11, -80);
+    targetCtx.lineTo(10, -78);
+    targetCtx.quadraticCurveTo(4, -73, -4, -78);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    const noseGrad = targetCtx.createRadialGradient(8, -90, 1.5, 6, -88, 9);
+    noseGrad.addColorStop(0, '#ffedd5');
+    noseGrad.addColorStop(1, '#d98f5e');
+    targetCtx.fillStyle = noseGrad;
+    targetCtx.strokeStyle = '#92400e';
+    targetCtx.lineWidth = 1.4;
+    targetCtx.beginPath();
+    targetCtx.ellipse(7, -88, 7.5, 5.5, 0.1, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.stroke();
+
+    if (blink) {
+        targetCtx.strokeStyle = '#1f2937';
+        targetCtx.lineWidth = 2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-5, -96); targetCtx.lineTo(2, -96);
+        targetCtx.moveTo(8, -96); targetCtx.lineTo(15, -96);
+        targetCtx.stroke();
+    } else {
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.arc(-1, -96, 4.2, 0, Math.PI * 2);
+        targetCtx.arc(12, -96, 4.2, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#0f172a';
+        targetCtx.beginPath();
+        targetCtx.arc(0.5, -96, 2, 0, Math.PI * 2);
+        targetCtx.arc(13.5, -96, 2, 0, Math.PI * 2);
+        targetCtx.fill();
+    }
+
+    targetCtx.strokeStyle = '#1e293b';
+    targetCtx.lineWidth = 2;
+    targetCtx.fillStyle = 'rgba(224, 242, 254, 0.25)';
+    targetCtx.beginPath();
+    targetCtx.arc(-1, -96, 6.2, 0, Math.PI * 2);
+    targetCtx.fill(); targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.arc(12, -96, 6.2, 0, Math.PI * 2);
+    targetCtx.fill(); targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.moveTo(5.2, -96); targetCtx.lineTo(5.8, -96);
+    targetCtx.moveTo(-7.2, -96); targetCtx.lineTo(-14, -94);
+    targetCtx.stroke();
+    targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    targetCtx.lineWidth = 1.6;
+    targetCtx.beginPath();
+    targetCtx.arc(-1, -96, 3.8, -2.5, -1.6);
+    targetCtx.stroke();
+    targetCtx.beginPath();
+    targetCtx.arc(12, -96, 3.8, -2.5, -1.6);
+    targetCtx.stroke();
+
+    targetCtx.restore();
+    targetCtx.restore();
+}
+
+function drawMinion(targetCtx, type, x, y, s = 1, time = 0, isPortrait = false, rimColor = 'rgba(255,255,255,0.4)', opts = {}) {
+    const talking = Boolean(opts.talking);
+    const lookX = opts.lookX || 0;
+    const isBoss = Boolean(opts.isBoss);
+    const npcSeed = type === 'brown' ? 0.4 : type === 'green' ? 1.7 : type === 'blue' ? 3.1 : 4.5;
+
+    targetCtx.save();
+    targetCtx.translate(x, y);
+    if (!isPortrait) {
+        drawContactShadow(targetCtx, 0, 2, 34 * s, 11 * s, 0.52);
+    }
+
+    const sway = isPortrait ? Math.sin(time * 2.2 + npcSeed) * 0.025 : Math.sin(time * 1.6 + npcSeed) * 0.04;
+    const breathe = Math.sin(time * (talking ? 4.2 : 2.6) + npcSeed) * (isPortrait ? 1.8 : 2.6);
+    const chestScale = 1 + Math.sin(time * 2.6 + npcSeed) * 0.028;
+
+    const blinkCycle = (time + npcSeed * 1.3) % 4.1;
+    const isBlinking = !talking && blinkCycle > 3.92;
+    const twitch = Math.sin(time * 5.2 + npcSeed) > 0.94 ? Math.sin(time * 28) * 0.09 : 0;
+
+    targetCtx.rotate(sway * 0.35);
+    targetCtx.translate(0, breathe);
+    targetCtx.scale(s, s);
+
+    const palettes = {
+        brown: { hi: '#c98e55', mid: '#85532b', dark: '#3b210d', fur: '#2e1a0e' },
+        green: { hi: '#92d65c', mid: '#4e802e', dark: '#203810', fur: '#291a11' },
+        blue:  { hi: '#9abbd6', mid: '#526d82', dark: '#21303d', fur: '#241914' },
+        red:   { hi: '#ff6959', mid: '#c42424', dark: '#540c0c', fur: '#2e130f' }
+    };
+    const p = palettes[type];
+
+    if (!isPortrait) {
+        targetCtx.fillStyle = p.dark;
+        targetCtx.beginPath(); targetCtx.roundRect(-18, -26, 12, 24, 5); targetCtx.fill();
+        targetCtx.beginPath(); targetCtx.roundRect(6, -26, 12, 24, 5); targetCtx.fill();
+        targetCtx.fillStyle = '#f1f5f9';
+        targetCtx.fillRect(-20, -6, 5, 6);
+        targetCtx.fillRect(-13, -6, 4, 6);
+        targetCtx.fillRect(6, -6, 4, 6);
+        targetCtx.fillRect(13, -6, 5, 6);
+        targetCtx.fillStyle = p.fur;
+        targetCtx.beginPath(); targetCtx.roundRect(-22, -34, 44, 14, 6); targetCtx.fill();
+    }
+
+    targetCtx.save();
+    targetCtx.translate(0, -48);
+    targetCtx.scale(chestScale, 2 - chestScale);
+    const bodyGrad = targetCtx.createRadialGradient(6, -6, 4, 0, 0, 28);
+    bodyGrad.addColorStop(0, p.hi);
+    bodyGrad.addColorStop(0.58, p.mid);
+    bodyGrad.addColorStop(1, p.dark);
+    targetCtx.fillStyle = bodyGrad;
+    targetCtx.beginPath(); targetCtx.roundRect(-20, -18, 40, 36, 12); targetCtx.fill();
+    targetCtx.strokeStyle = rimColor;
+    targetCtx.lineWidth = 2;
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    if (!isPortrait) {
+        const waveSpeed = talking ? 6.5 : 3.0;
+        const waveAmp = talking ? 9.5 : 5.5;
+        const wave = Math.sin(time * waveSpeed + npcSeed) * waveAmp;
+        const idleLeft = Math.sin(time * 2.1 + npcSeed) * 3;
+        targetCtx.strokeStyle = p.mid;
+        targetCtx.lineWidth = 9;
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath(); targetCtx.moveTo(-19, -54); targetCtx.lineTo(-33, -40 + idleLeft); targetCtx.lineTo(-29, -27 + idleLeft); targetCtx.stroke();
+        targetCtx.beginPath(); targetCtx.moveTo(19, -54); targetCtx.lineTo(34, -60 + wave); targetCtx.lineTo(30, -74 + wave); targetCtx.stroke();
+        targetCtx.fillStyle = '#f8fafc';
+        targetCtx.beginPath(); targetCtx.arc(-29, -27 + idleLeft, 4, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.beginPath(); targetCtx.arc(30, -74 + wave, 4, 0, Math.PI * 2); targetCtx.fill();
+    }
+
+    targetCtx.fillStyle = p.fur;
+    for (let i = -20; i <= 20; i += 8) {
+        targetCtx.beginPath(); targetCtx.arc(i, -64, 7.5, 0, Math.PI * 2); targetCtx.fill();
+    }
+
+    targetCtx.save();
+    const nod = talking ? Math.sin(time * 7.5) * 2.2 : 0;
+    targetCtx.translate(lookX * 2.5, -82 + nod);
+    targetCtx.rotate(lookX * 0.08 + twitch * 0.3);
+
+    if (type === 'brown') {
+        targetCtx.save();
+        targetCtx.rotate(-twitch);
+        targetCtx.fillStyle = p.mid;
+        targetCtx.beginPath(); targetCtx.moveTo(-14, -8); targetCtx.lineTo(-38, -38); targetCtx.lineTo(-6, -15); targetCtx.fill();
+        targetCtx.restore();
+        targetCtx.save();
+        targetCtx.rotate(twitch);
+        targetCtx.fillStyle = p.mid;
+        targetCtx.beginPath(); targetCtx.moveTo(14, -8); targetCtx.lineTo(36, -40); targetCtx.lineTo(6, -15); targetCtx.fill();
+        targetCtx.restore();
+    } else if (type === 'green') {
+        targetCtx.fillStyle = p.dark;
+        const finPulse = Math.sin(time * 3.4 + npcSeed) * 2.2;
+        for (let a = -2.7; a <= -0.4; a += 0.45) {
+            targetCtx.beginPath();
+            targetCtx.moveTo(0, 0);
+            targetCtx.lineTo(Math.cos(a) * (35 + finPulse), Math.sin(a) * (32 + finPulse * 0.6));
+            targetCtx.lineTo(Math.cos(a + 0.28) * 22, Math.sin(a + 0.28) * 22);
+            targetCtx.fill();
+        }
+    } else if (type === 'blue') {
+        const earDroop = Math.sin(time * 2.5 + npcSeed) * 2.5 + twitch * 14;
+        targetCtx.fillStyle = p.mid;
+        targetCtx.beginPath(); targetCtx.moveTo(-14, -3); targetCtx.lineTo(-42, 10 + earDroop); targetCtx.lineTo(-14, 11); targetCtx.fill();
+        targetCtx.beginPath(); targetCtx.moveTo(14, -3); targetCtx.lineTo(42, 10 + earDroop); targetCtx.lineTo(14, 11); targetCtx.fill();
+    } else if (type === 'red') {
+        targetCtx.strokeStyle = '#ece0c8';
+        targetCtx.lineWidth = 8.5;
+        targetCtx.lineCap = 'round';
+        targetCtx.beginPath(); targetCtx.arc(-18, -14, 13, 0.3, Math.PI * 1.48, false); targetCtx.stroke();
+        targetCtx.beginPath(); targetCtx.arc(18, -14, 13, Math.PI * 0.52, Math.PI * 1.7, true); targetCtx.stroke();
+    }
+
+    const hGrad = targetCtx.createRadialGradient(5, -6, 3, 0, 0, 23);
+    hGrad.addColorStop(0, p.hi);
+    hGrad.addColorStop(0.6, p.mid);
+    hGrad.addColorStop(1, p.dark);
+    targetCtx.fillStyle = hGrad;
+    targetCtx.beginPath(); targetCtx.ellipse(0, 0, 21, 17.5, 0, 0, Math.PI * 2); targetCtx.fill();
+    targetCtx.strokeStyle = rimColor;
+    targetCtx.lineWidth = 1.8;
+    targetCtx.stroke();
+
+    const pupilShift = lookX * 1.8;
+    if (isBlinking) {
+        targetCtx.strokeStyle = '#1f2937';
+        targetCtx.lineWidth = 2.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-12, -2.5); targetCtx.lineTo(-3, -2.5);
+        targetCtx.moveTo(3, -2.5); targetCtx.lineTo(12, -2.5);
+        targetCtx.stroke();
+    } else {
+        targetCtx.fillStyle = '#eaff00';
+        targetCtx.shadowColor = '#eaff00';
+        targetCtx.shadowBlur = 10;
+        targetCtx.beginPath();
+        targetCtx.arc(-7.5, -2.5, 5.2, 0, Math.PI * 2);
+        targetCtx.arc(7.5, -2.5, 5.2, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.shadowBlur = 0;
+
+        targetCtx.fillStyle = '#000';
+        targetCtx.beginPath();
+        targetCtx.arc(-7.5 + pupilShift, -2.5, 2, 0, Math.PI * 2);
+        targetCtx.arc(7.5 + pupilShift, -2.5, 2, 0, Math.PI * 2);
+        targetCtx.fill();
+    }
+
+    if (talking) {
+        const browLift = Math.abs(Math.sin(time * 5.2)) * 2.2;
+        targetCtx.strokeStyle = p.dark;
+        targetCtx.lineWidth = 2.2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-12, -9 - browLift); targetCtx.lineTo(-3, -8 - browLift * 0.5);
+        targetCtx.moveTo(3, -8 - browLift * 0.5); targetCtx.lineTo(12, -9 - browLift);
+        targetCtx.stroke();
+    }
+
+    const talkOpen = talking ? Math.abs(Math.sin(time * 12)) * 3.5 : 0;
+    if (type === 'brown') {
+        targetCtx.fillStyle = '#2b0d0d';
+        targetCtx.beginPath(); targetCtx.roundRect(-10, 5, 20, 7.5 + talkOpen, 3); targetCtx.fill();
+        targetCtx.fillStyle = '#f472b6';
+        targetCtx.beginPath(); targetCtx.ellipse(0, 12 + talkOpen * 0.6, 5, 6, 0, 0, Math.PI * 2); targetCtx.fill();
+    } else if (type === 'green') {
+        if (talking) {
+            targetCtx.fillStyle = '#1a2e05';
+            targetCtx.beginPath(); targetCtx.ellipse(0, 8, 9, 2.5 + talkOpen, 0, 0, Math.PI * 2); targetCtx.fill();
+        } else {
+            targetCtx.strokeStyle = '#1a2e05';
+            targetCtx.lineWidth = 2.6;
+            targetCtx.beginPath(); targetCtx.arc(0, 3, 12, 0.2, Math.PI - 0.2); targetCtx.stroke();
+        }
+    } else if (type === 'blue') {
+        targetCtx.fillStyle = '#0f172a';
+        targetCtx.beginPath(); targetCtx.roundRect(-13, 5, 26, 6.5 + talkOpen, 2); targetCtx.fill();
+        targetCtx.fillStyle = '#e2e8f0';
+        for (let tx = -9; tx <= 9; tx += 5.5) targetCtx.fillRect(tx, 5, 2.5, 4);
+    } else if (type === 'red') {
+        targetCtx.fillStyle = '#2b0a0a';
+        targetCtx.beginPath(); targetCtx.ellipse(0, 9, 10, 6.5 + talkOpen, 0, 0, Math.PI * 2); targetCtx.fill();
+    }
+
+    if (isBoss) {
+        targetCtx.save();
+        targetCtx.translate(0, -18);
+        targetCtx.fillStyle = '#facc15';
+        targetCtx.strokeStyle = '#854d0e';
+        targetCtx.lineWidth = 1.6;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-13, 4);
+        targetCtx.lineTo(-15, -10);
+        targetCtx.lineTo(-6, -2);
+        targetCtx.lineTo(0, -14);
+        targetCtx.lineTo(6, -2);
+        targetCtx.lineTo(15, -10);
+        targetCtx.lineTo(13, 4);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.stroke();
+        targetCtx.fillStyle = '#ef4444';
+        targetCtx.beginPath(); targetCtx.arc(0, -3, 2.2, 0, Math.PI * 2); targetCtx.fill();
+        targetCtx.restore();
+    }
+
+    targetCtx.restore();
+    targetCtx.restore();
+}
+
+function drawHotspot(h) {
+    const s = depthScale(h.y) * 0.9;
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    drawContactShadow(ctx, 0, 2, 54 * s, 16 * s, 0.48);
+    ctx.scale(s, s);
+
+    if (hoveredHotspot && hoveredHotspot.id === h.id) {
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 22;
+    }
+
+    if (h.kind === 'stump_acorn') {
+        const sg = ctx.createLinearGradient(-44, -64, 44, 0);
+        sg.addColorStop(0, '#9a5f2f'); sg.addColorStop(0.5, '#6e3f1c'); sg.addColorStop(1, '#3b1f0b');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.roundRect(-42, -62, 84, 62, 16); ctx.fill();
+        ctx.fillStyle = '#d9a468';
+        ctx.beginPath(); ctx.ellipse(0, -62, 42, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1f1006';
+        ctx.beginPath(); ctx.ellipse(0, -28, 16, 20, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '38px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🌰', 0, -18 + Math.sin(globalTime * 3) * 3);
+        }
+    } else if (h.kind === 'cauldron') {
+        ctx.fillStyle = '#334155';
+        ctx.beginPath(); ctx.ellipse(0, -22, 46, 26, 0, 0, Math.PI * 2); ctx.fill();
+        const lg = ctx.createRadialGradient(0, -34, 4, 0, -34, 38);
+        lg.addColorStop(0, '#a7f3d0'); lg.addColorStop(1, '#059669');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.ellipse(0, -34, 38, 12, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '36px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🧪', 0, -48 + Math.sin(globalTime * 3.2) * 4);
+        }
+    } else if (h.kind === 'pedestal') {
+        const pg = ctx.createLinearGradient(-32, -74, 32, 0);
+        pg.addColorStop(0, '#94a3b8'); pg.addColorStop(1, '#334155');
+        ctx.fillStyle = pg;
+        ctx.beginPath(); ctx.roundRect(-28, -70, 56, 70, 10); ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-10, -44, 20, 6);
+        if (!h.taken) {
+            ctx.font = '40px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🗝️', 0, -82 + Math.sin(globalTime * 3.2) * 5);
+        }
+    } else if (h.kind === 'brazier') {
+        ctx.fillStyle = '#292524';
+        ctx.beginPath(); ctx.roundRect(-36, -54, 72, 54, 12); ctx.fill();
+        ctx.fillStyle = '#ff9e3d';
+        ctx.beginPath(); ctx.ellipse(0, -54, 32, 10, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '42px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🔺', 0, -68 + Math.sin(globalTime * 3.5) * 4);
+        }
+    } else if (h.kind === 'moss_patch') {
+        ctx.fillStyle = '#2d6a4f';
+        ctx.beginPath(); ctx.ellipse(0, -10, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '30px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🌿', -10, -18 + Math.sin(globalTime * 3) * 3);
+            ctx.fillText('🫙', 14, -14 + Math.cos(globalTime * 3) * 2);
+        }
+    } else if (h.kind === 'mint_bush') {
+        ctx.fillStyle = '#1b4332';
+        ctx.beginPath(); ctx.ellipse(0, -12, 30, 14, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '32px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🍃', 0, -22 + Math.sin(globalTime * 3.2) * 3);
+        }
+    } else if (h.kind === 'shard_node') {
+        ctx.fillStyle = '#1e3a8a';
+        ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(0, -28); ctx.lineTo(20, 0); ctx.closePath(); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '32px serif'; ctx.textAlign = 'center';
+            ctx.fillText('💠', 0, -28 + Math.sin(globalTime * 3.4) * 4);
+        }
+    } else if (h.kind === 'tongs_rock') {
+        ctx.fillStyle = '#44403c';
+        ctx.beginPath(); ctx.ellipse(0, -12, 32, 16, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '32px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🗜️', 0, -24 + Math.sin(globalTime * 3.1) * 3);
+        }
+    } else if (h.kind === 'berry_bush') {
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.ellipse(0, -14, 30, 16, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '28px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🫐', -10, -22 + Math.sin(globalTime * 3) * 3);
+            ctx.fillText('🌲', 14, -20 + Math.cos(globalTime * 3) * 2);
+        }
+    } else if (h.kind === 'lily_pad') {
+        ctx.fillStyle = '#0f766e';
+        ctx.beginPath(); ctx.ellipse(0, -6, 32, 11, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '28px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🪷', -8, -16 + Math.sin(globalTime * 2.8) * 3);
+            ctx.fillText('🪙', 14, -14 + Math.cos(globalTime * 2.8) * 2);
+        }
+    } else if (h.kind === 'echo_cluster') {
+        ctx.fillStyle = '#3730a3';
+        ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-4, -28); ctx.lineTo(18, -16); ctx.lineTo(24, 0); ctx.closePath(); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '28px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🧊', -10, -26 + Math.sin(globalTime * 3) * 3);
+            ctx.fillText('✨', 14, -28 + Math.cos(globalTime * 3) * 2);
+        }
+    } else if (h.kind === 'ember_spot') {
+        ctx.fillStyle = '#7c2d12';
+        ctx.beginPath(); ctx.ellipse(0, -8, 30, 11, 0, 0, Math.PI * 2); ctx.fill();
+        if (!h.taken) {
+            ctx.font = '28px serif'; ctx.textAlign = 'center';
+            ctx.fillText('🪨', -10, -18 + Math.sin(globalTime * 3) * 3);
+            ctx.fillText('🌺', 14, -20 + Math.cos(globalTime * 3) * 2);
+        }
+    }
+    ctx.restore();
+}
+
+// --- 9. УПРАВЛЕНИЕ (ТОЛЬКО ХОДЬБА В 2.5D) ---
+function screenToWorld(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: (clientX - rect.left - offsetX) / scale,
+        y: (clientY - rect.top - offsetY) / scale
+    };
+}
+
+function getHotspotAt(wx, wy) {
+    const b = biomes[currentBiomeId];
+    if (Math.hypot(wx - b.npc.x, wy - (b.npc.y - 90)) < 92) {
+        return { id: 'npc', name: `👑 ${b.npc.name}`, x: b.npc.x, y: b.npc.y, isNpc: true };
+    }
+    if (b.helper && Math.hypot(wx - b.helper.x, wy - (b.helper.y - 78)) < 78) {
+        return { id: 'helper', name: b.helper.name, x: b.helper.x, y: b.helper.y, isHelper: true };
+    }
+    if (b.extraNpcs) {
+        for (const en of b.extraNpcs) {
+            if (Math.hypot(wx - en.x, wy - (en.y - 76)) < 74) {
+                return { id: en.id, name: en.name, x: en.x, y: en.y, isExtraNpc: true, npcData: en };
+            }
+        }
+    }
+    for (const h of b.hotspots) {
+        if (Math.hypot(wx - h.x, wy - (h.y - 46)) < h.r) return h;
+    }
+    return null;
+}
+
+canvas.addEventListener('mousemove', (e) => {
+    mouseWorld = screenToWorld(e.clientX, e.clientY);
+    hoveredHotspot = getHotspotAt(mouseWorld.x, mouseWorld.y);
+    canvas.style.cursor = hoveredHotspot ? 'pointer' : 'default';
+});
+
+canvas.addEventListener('click', (e) => {
+    if (!gameStarted || dialogueOpen) return;
+    AudioSys.init();
+    const pt = screenToWorld(e.clientX, e.clientY);
+
+    const ps = depthScale(player.y);
+    if (Math.hypot(pt.x - player.x, pt.y - (player.y - 68 * ps)) < 58 * ps) {
+        if (player.flaskPourTimer > 0 || player.flaskLevel < 0.99) return;
+        player.flaskPourTimer = 0.9;
+        AudioSys.tone(420, 'sine', 0.14, 0.06, 210);
+        for (let i = 0; i < 12; i++) {
+            flaskDrops.push({
+                x: player.x + player.facing * 52 * ps + (Math.random() - 0.5) * 10,
+                y: player.y - 66 * ps + (Math.random() - 0.5) * 6,
+                vx: player.facing * (1.2 + Math.random() * 1.4),
+                vy: -0.6 + Math.random() * 1.4,
+                r: 2.8 + Math.random() * 2.8,
+                life: 0.7 + Math.random() * 0.45
+            });
+        }
+        return;
+    }
+
+    const hit = getHotspotAt(pt.x, pt.y);
+    if (hit) {
+        player.targetX = Math.max(95, Math.min(WORLD_W - 95, hit.x - 125));
+        player.targetY = Math.max(PATH_TOP_Y, Math.min(PATH_BOTTOM_Y, hit.y));
+        player.pendingAction = () => {
+            const b = biomes[currentBiomeId];
+            if (hit.isNpc) talkToNpc(b, selectedItemId);
+            else if (hit.isHelper) talkToHelper(b, selectedItemId);
+            else if (hit.isExtraNpc) talkToExtraNpc(b, hit.npcData, selectedItemId);
+            else hit.onInteract(selectedItemId);
+        };
+    } else if (pt.x > 40 && pt.x < WORLD_W - 40) {
+        player.targetX = pt.x;
+        player.targetY = Math.max(PATH_TOP_Y, Math.min(PATH_BOTTOM_Y, pt.y));
+        player.pendingAction = null;
+    }
+});
+
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.left = true; player.targetX = null; player.pendingAction = null; }
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.right = true; player.targetX = null; player.pendingAction = null; }
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') { keys.up = true; player.targetY = null; player.pendingAction = null; }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { keys.down = true; player.targetY = null; player.pendingAction = null; }
+    if (e.code === 'KeyE' && gameStarted && !dialogueOpen) triggerNearestAction();
+});
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+});
+
+function triggerNearestAction() {
+    const b = biomes[currentBiomeId];
+    if (Math.hypot(player.x - b.npc.x, player.y - b.npc.y) < 175) return talkToNpc(b, selectedItemId);
+    if (b.helper && Math.hypot(player.x - b.helper.x, player.y - b.helper.y) < 165) return talkToHelper(b, selectedItemId);
+    if (b.extraNpcs) {
+        const en = b.extraNpcs.find(item => Math.hypot(player.x - item.x, player.y - item.y) < 160);
+        if (en) return talkToExtraNpc(b, en, selectedItemId);
+    }
+    const h = b.hotspots.find(item => Math.hypot(player.x - item.x, player.y - item.y) < 190);
+    if (h) h.onInteract(selectedItemId);
+}
+
+function bindTouch(id, down, up) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const stop = (e) => {
+        if (e) e.preventDefault();
+        if (up) up();
+    };
+    el.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        AudioSys.init();
+        down();
+    }, { passive: false });
+    el.addEventListener('touchend', stop, { passive: false });
+    el.addEventListener('touchcancel', stop, { passive: false });
+}
+bindTouch('btnLeft', () => { keys.left = true; player.targetX = null; player.pendingAction = null; }, () => keys.left = false);
+bindTouch('btnRight', () => { keys.right = true; player.targetX = null; player.pendingAction = null; }, () => keys.right = false);
+bindTouch('btnUp', () => { keys.up = true; player.targetY = null; player.pendingAction = null; }, () => keys.up = false);
+bindTouch('btnDown', () => { keys.down = true; player.targetY = null; player.pendingAction = null; }, () => keys.down = false);
+bindTouch('btnAction', triggerNearestAction, null);
+
+document.getElementById('soundToggle').onclick = (e) => {
+    AudioSys.init();
+    AudioSys.enabled = !AudioSys.enabled;
+    e.target.textContent = AudioSys.enabled ? '🔊' : '🔇';
+};
+document.getElementById('fullscreenBtn').onclick = () => {
+    AudioSys.init();
+    toggleFullscreen();
+};
+document.getElementById('menuBtn').onclick = () => {
+    if (dialogueOpen) closeDialogue();
+    gameStarted = false;
+    updateContinueButton();
+    document.getElementById('startScreen').classList.remove('hidden');
+};
+document.getElementById('continueBtn').onclick = () => {
+    AudioSys.init();
+    enterFullscreen();
+    loadGameState();
+    gameStarted = true;
+    document.getElementById('startScreen').classList.add('hidden');
+    showToast('Сохранение загружено!');
+};
+document.getElementById('startBtn').onclick = () => {
+    AudioSys.init();
+    enterFullscreen();
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    biomes = createBiomes();
+    inventory = [];
+    selectedItemId = null;
+    seals = { forest: false, swamp: false, cave: false, fire: false };
+    mainItemDone = { forest: false, swamp: false, cave: false, fire: false };
+    sideQuests = { forest: false, swamp: false, cave: false, fire: false };
+    helperQuests = { forest: false, swamp: false, cave: false, fire: false };
+    extraNpcQuests = {
+        forest_extra1: false, forest_extra2: false,
+        swamp_extra1: false, swamp_extra2: false,
+        cave_extra1: false, cave_extra2: false,
+        fire_extra1: false, fire_extra2: false
+    };
+    chemSolved = { forest: new Set(), swamp: new Set(), cave: new Set(), fire: new Set() };
+    chemStreak = 0;
+    chemReviewQueue = { forest: [], swamp: [], cave: [], fire: [] };
+    gameWon = false;
+    currentBiomeId = 'forest';
+    player.x = 220;
+    player.y = 555;
+    gameStarted = true;
+    document.getElementById('startScreen').classList.add('hidden');
+    renderMinimap();
+    renderInventory();
+    updateContinueButton();
+};
+document.getElementById('codexBtn').onclick = () => {
+    activeCodexBiome = currentBiomeId;
+    renderCodex();
+    const cs = document.getElementById('codexScreen');
+    cs.classList.remove('hidden');
+    cs.classList.add('flex');
+};
+document.getElementById('closeCodexBtn').onclick = () => {
+    const cs = document.getElementById('codexScreen');
+    cs.classList.add('hidden');
+    cs.classList.remove('flex');
+};
+document.getElementById('resetSaveBtn').onclick = () => {
+    document.getElementById('resetConfirmBox').classList.remove('hidden');
+};
+document.getElementById('resetNoBtn').onclick = () => {
+    document.getElementById('resetConfirmBox').classList.add('hidden');
+};
+document.getElementById('resetYesBtn').onclick = () => {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    document.getElementById('resetConfirmBox').classList.add('hidden');
+    document.getElementById('rulesScreen').classList.add('hidden');
+    document.getElementById('rulesScreen').classList.remove('flex');
+    document.getElementById('restartBtn').click();
+    updateContinueButton();
+    showToast('Сохранение сброшено!');
+};
+document.getElementById('rulesBtn').onclick = () => {
+    const rs = document.getElementById('rulesScreen');
+    rs.classList.remove('hidden');
+    rs.classList.add('flex');
+};
+document.getElementById('closeRulesBtn').onclick = () => {
+    const rs = document.getElementById('rulesScreen');
+    rs.classList.add('hidden');
+    rs.classList.remove('flex');
+};
+document.getElementById('keepExploringBtn').onclick = () => {
+    document.getElementById('victoryScreen').classList.add('hidden');
+    document.getElementById('victoryScreen').classList.remove('flex');
+};
+document.getElementById('restartBtn').onclick = () => {
+    biomes = createBiomes();
+    inventory = [];
+    selectedItemId = null;
+    seals = { forest: false, swamp: false, cave: false, fire: false };
+    mainItemDone = { forest: false, swamp: false, cave: false, fire: false };
+    sideQuests = { forest: false, swamp: false, cave: false, fire: false };
+    helperQuests = { forest: false, swamp: false, cave: false, fire: false };
+    extraNpcQuests = {
+        forest_extra1: false, forest_extra2: false,
+        swamp_extra1: false, swamp_extra2: false,
+        cave_extra1: false, cave_extra2: false,
+        fire_extra1: false, fire_extra2: false
+    };
+    chemSolved = { forest: new Set(), swamp: new Set(), cave: new Set(), fire: new Set() };
+    chemStreak = 0;
+    chemReviewQueue = { forest: [], swamp: [], cave: [], fire: [] };
+    gameWon = false;
+    switchBiome('forest', 240);
+    document.getElementById('victoryScreen').classList.add('hidden');
+    document.getElementById('victoryScreen').classList.remove('flex');
+    renderInventory();
+};
+
+// --- 10. ИГРОВОЙ ЦИКЛ И РЕНДЕР ---
+let globalTime = 0;
+
+function update(dt) {
+    globalTime += dt;
+    const b = biomes[currentBiomeId];
+
+    particles.forEach(p => {
+        p.phase += dt * 1.8;
+        if (b.particleType === 'spark') p.y -= 1.5 * p.speed;
+        else { p.x += Math.cos(p.phase) * 0.45; p.y += Math.sin(p.phase) * 0.35; }
+        if (p.y > WORLD_H) p.y = 0;
+        if (p.y < 0) p.y = WORLD_H;
+        if (p.x > WORLD_W) p.x = 0;
+        if (p.x < 0) p.x = WORLD_W;
+    });
+
+    if (dialogueOpen) renderPortrait();
+    if (!gameStarted || dialogueOpen) return;
+
+    if (player.flaskPourTimer > 0) {
+        player.flaskPourTimer = Math.max(0, player.flaskPourTimer - dt);
+        player.flaskLevel = Math.max(0.12, player.flaskLevel - dt * 1.1);
+        if (Math.random() < 0.65) {
+            const ps = depthScale(player.y);
+            flaskDrops.push({
+                x: player.x + player.facing * 52 * ps + (Math.random() - 0.5) * 6,
+                y: player.y - 64 * ps,
+                vx: player.facing * (1.0 + Math.random() * 1.2),
+                vy: 0.4 + Math.random() * 1.2,
+                r: 2.5 + Math.random() * 2.2,
+                life: 0.6 + Math.random() * 0.35
+            });
+        }
+    } else if (player.flaskLevel < 1) {
+        player.flaskLevel = Math.min(1, player.flaskLevel + dt * 0.35);
+    }
+
+    for (let i = flaskDrops.length - 1; i >= 0; i--) {
+        const d = flaskDrops[i];
+        d.vy += 12 * dt;
+        d.x += d.vx;
+        d.y += d.vy;
+        d.life -= dt;
+        if (d.life <= 0) flaskDrops.splice(i, 1);
+    }
+
+    for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const c = confettiParticles[i];
+        c.vy += 8.5 * dt;
+        c.x += c.vx;
+        c.y += c.vy;
+        c.life -= dt;
+        if (c.life <= 0) confettiParticles.splice(i, 1);
+    }
+
+    player.blinkTimer -= dt;
+    if (player.blinkTimer < -0.14) player.blinkTimer = 2.4 + Math.random() * 2.2;
+
+    const speedX = 5.4;
+    const speedY = 3.2;
+
+    if (keys.left) { player.vx = -speedX; player.facing = -1; }
+    else if (keys.right) { player.vx = speedX; player.facing = 1; }
+    else if (player.targetX !== null) {
+        const dx = player.targetX - player.x;
+        const dy = (player.targetY ?? player.y) - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 12) {
+            player.vx = (dx / dist) * speedX;
+            player.vy = (dy / dist) * speedY;
+            if (Math.abs(dx) > 2) player.facing = Math.sign(dx);
+        } else {
+            player.vx = 0; player.vy = 0;
+            player.targetX = null; player.targetY = null;
+            if (player.pendingAction) {
+                const act = player.pendingAction;
+                player.pendingAction = null;
+                act();
+            }
+        }
+    } else {
+        player.vx = 0;
+    }
+
+    if (player.targetX === null) {
+        if (keys.up) player.vy = -speedY;
+        else if (keys.down) player.vy = speedY;
+        else player.vy = 0;
+    }
+
+    player.x = Math.max(70, Math.min(WORLD_W - 70, player.x + player.vx));
+    player.y = Math.max(PATH_TOP_Y, Math.min(PATH_BOTTOM_Y, player.y + player.vy));
+
+    const moving = Math.hypot(player.vx, player.vy) > 0.3;
+    if (moving) {
+        player.animTime += dt * 11;
+        player.stepTimer -= dt;
+        if (player.stepTimer <= 0) {
+            AudioSys.step();
+            player.stepTimer = 0.28;
+        }
+    } else {
+        player.stepTimer = 0;
+    }
+}
+
+function render() {
+    const b = biomes[currentBiomeId];
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+
+    ctx.beginPath();
+    ctx.rect(0, 0, WORLD_W, WORLD_H);
+    ctx.clip();
+
+    const camOffset = (player.x - WORLD_W / 2) / (WORLD_W / 2);
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, PATH_TOP_Y + 40);
+    skyGrad.addColorStop(0, b.skyTop);
+    skyGrad.addColorStop(0.55, b.skyMid);
+    skyGrad.addColorStop(1, b.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, WORLD_W, PATH_TOP_Y + 40);
+
+    const lx = b.lightPos.x - camOffset * 14;
+    const ly = b.lightPos.y;
+    const lg = ctx.createRadialGradient(lx, ly, 15, lx, ly, 240);
+    lg.addColorStop(0, b.lightColor);
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 240, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(camOffset * -10, 0);
+    ctx.fillStyle = b.hillFar;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-80, PATH_TOP_Y + 10);
+    for (let x = -80; x <= WORLD_W + 160; x += 120) {
+        const y = PATH_TOP_Y - 125 - Math.sin(x * 0.008 + b.id.length) * 58;
+        ctx.lineTo(x, y);
+    }
+    ctx.lineTo(WORLD_W + 160, PATH_TOP_Y + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(camOffset * -22, 0);
+    ctx.fillStyle = b.hillMid;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-80, PATH_TOP_Y + 10);
+    for (let x = -80; x <= WORLD_W + 160; x += 95) {
+        const y = PATH_TOP_Y - 62 - Math.cos(x * 0.011 + b.id.length) * 34;
+        ctx.lineTo(x, y);
+    }
+    ctx.lineTo(WORLD_W + 160, PATH_TOP_Y + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(camOffset * -28, 0);
+    if (b.id === 'forest') {
+        [[180, 95, 42], [620, 75, 50], [1080, 110, 38]].forEach(([cx, cy, r]) => {
+            ctx.fillStyle = 'rgba(255, 253, 240, 0.92)';
+            ctx.strokeStyle = 'rgba(130, 175, 210, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.arc(cx + r * 0.8, cy + 6, r * 0.75, 0, Math.PI * 2);
+            ctx.arc(cx - r * 0.75, cy + 10, r * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        });
+        const trees = [90, 290, 680, 1120, 1240];
+        trees.forEach((tx, idx) => {
+            const tw = 26 + (idx % 2) * 10;
+            const th = 140 + (idx % 3) * 38;
+            const tg = ctx.createLinearGradient(tx - tw/2, PATH_TOP_Y - th, tx + tw/2, PATH_TOP_Y);
+            tg.addColorStop(0, '#8c5324'); tg.addColorStop(1, '#3d220e');
+            ctx.fillStyle = tg;
+            ctx.strokeStyle = '#261306';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(tx - tw/2, PATH_TOP_Y - th, tw, th + 8, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = 'rgba(38, 19, 6, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(tx - 3, PATH_TOP_Y - th + 18); ctx.lineTo(tx - 5, PATH_TOP_Y - 12);
+            ctx.moveTo(tx + 4, PATH_TOP_Y - th + 32); ctx.lineTo(tx + 3, PATH_TOP_Y - 24);
+            ctx.stroke();
+            const cg = ctx.createRadialGradient(tx - 16, PATH_TOP_Y - th - 20, 10, tx, PATH_TOP_Y - th, 72);
+            cg.addColorStop(0, '#9be15d'); cg.addColorStop(0.65, '#3b9b42'); cg.addColorStop(1, '#1d5e28');
+            ctx.fillStyle = cg;
+            ctx.strokeStyle = '#14421b';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(tx, PATH_TOP_Y - th, 56 + (idx % 2) * 14, 0, Math.PI * 2);
+            ctx.arc(tx - 38, PATH_TOP_Y - th + 18, 40, 0, Math.PI * 2);
+            ctx.arc(tx + 38, PATH_TOP_Y - th + 16, 42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        });
+    } else if (b.id === 'swamp') {
+        [110, 340, 740, 1140].forEach((tx, idx) => {
+            ctx.fillStyle = '#2d4a3a';
+            ctx.strokeStyle = '#14261c';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(tx - 14, PATH_TOP_Y - 190, 28, 196, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#236b52';
+            ctx.beginPath();
+            ctx.arc(tx, PATH_TOP_Y - 190, 68, Math.PI, 0);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = '#5eead4';
+            ctx.lineWidth = 2.6;
+            for (let lx = tx - 50; lx <= tx + 50; lx += 18) {
+                const sway = Math.sin(globalTime * 1.4 + lx) * 5;
+                ctx.beginPath();
+                ctx.moveTo(lx, PATH_TOP_Y - 185);
+                ctx.quadraticCurveTo(lx + sway, PATH_TOP_Y - 120, lx + sway * 1.5, PATH_TOP_Y - 75 - (idx % 2) * 20);
+                ctx.stroke();
+            }
+        });
+        for (let rx = 40; rx < WORLD_W; rx += 110) {
+            ctx.strokeStyle = '#154734';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(rx, PATH_TOP_Y + 6);
+            ctx.lineTo(rx + Math.sin(globalTime + rx) * 4, PATH_TOP_Y - 46);
+            ctx.stroke();
+            ctx.fillStyle = '#5c3a21';
+            ctx.strokeStyle = '#2b180b';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(rx + Math.sin(globalTime + rx) * 4, PATH_TOP_Y - 42, 4.5, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+    } else if (b.id === 'cave') {
+        for (let sx = 40; sx < WORLD_W + 40; sx += 95) {
+            const sh = 55 + Math.abs(Math.sin(sx * 0.05)) * 85;
+            ctx.fillStyle = '#26215c';
+            ctx.strokeStyle = '#131036';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(sx - 28, 0);
+            ctx.lineTo(sx, sh);
+            ctx.lineTo(sx + 28, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.22)';
+            ctx.beginPath();
+            ctx.moveTo(sx - 12, 0);
+            ctx.lineTo(sx, sh);
+            ctx.lineTo(sx + 6, 0);
+            ctx.closePath();
+            ctx.fill();
+        }
+        [140, 380, 760, 1120].forEach((cx, idx) => {
+            const ch = 120 + (idx % 2) * 45;
+            const cg = ctx.createLinearGradient(cx - 22, PATH_TOP_Y - ch, cx + 22, PATH_TOP_Y);
+            cg.addColorStop(0, '#e0f7ff'); cg.addColorStop(0.45, '#38bdf8'); cg.addColorStop(1, '#312e81');
+            ctx.fillStyle = cg;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(cx - 26, PATH_TOP_Y + 4);
+            ctx.lineTo(cx - 6, PATH_TOP_Y - ch);
+            ctx.lineTo(cx + 22, PATH_TOP_Y - ch * 0.35);
+            ctx.lineTo(cx + 28, PATH_TOP_Y + 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            ctx.beginPath();
+            ctx.moveTo(cx - 6, PATH_TOP_Y - ch);
+            ctx.lineTo(cx + 6, PATH_TOP_Y - ch * 0.4);
+            ctx.lineTo(cx - 12, PATH_TOP_Y + 4);
+            ctx.closePath();
+            ctx.fill();
+        });
+    } else if (b.id === 'fire') {
+        ctx.fillStyle = '#4a171c';
+        ctx.strokeStyle = '#24090c';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(640, PATH_TOP_Y + 10);
+        ctx.lineTo(800, 165);
+        ctx.lineTo(920, 165);
+        ctx.lineTo(1090, PATH_TOP_Y + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        const vg = ctx.createRadialGradient(860, 170, 10, 860, 170, 110);
+        vg.addColorStop(0, 'rgba(255, 220, 90, 0.9)');
+        vg.addColorStop(1, 'rgba(255, 80, 20, 0)');
+        ctx.fillStyle = vg;
+        ctx.beginPath(); ctx.arc(860, 170, 110, 0, Math.PI * 2); ctx.fill();
+        [100, 320, 690, 1160].forEach((rx, idx) => {
+            const rh = 115 + (idx % 2) * 50;
+            ctx.fillStyle = '#3b1519';
+            ctx.strokeStyle = '#1c080a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(rx - 44, PATH_TOP_Y + 8);
+            ctx.lineTo(rx - 10, PATH_TOP_Y - rh);
+            ctx.lineTo(rx + 28, PATH_TOP_Y - rh * 0.55);
+            ctx.lineTo(rx + 50, PATH_TOP_Y + 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        });
+    }
+    ctx.restore();
+
+    const fogGrad = ctx.createLinearGradient(0, PATH_TOP_Y - 110, 0, PATH_TOP_Y + 20);
+    fogGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    fogGrad.addColorStop(1, b.fogColor);
+    ctx.fillStyle = fogGrad;
+    ctx.fillRect(0, PATH_TOP_Y - 110, WORLD_W, 130);
+
+    const pathGrad = ctx.createLinearGradient(0, PATH_TOP_Y, 0, WORLD_H);
+    pathGrad.addColorStop(0, b.pathTopColor);
+    pathGrad.addColorStop(1, b.pathBotColor);
+    ctx.fillStyle = pathGrad;
+    ctx.fillRect(0, PATH_TOP_Y, WORLD_W, WORLD_H - PATH_TOP_Y);
+
+    ctx.save();
+    ctx.fillStyle = b.pathEdge;
+    ctx.beginPath();
+    ctx.moveTo(0, PATH_TOP_Y - 4);
+    for (let x = 0; x <= WORLD_W; x += 64) {
+        const wy = PATH_TOP_Y + Math.sin(x * 0.025 + (b.id.length)) * 3.5;
+        ctx.lineTo(x, wy);
+    }
+    ctx.lineTo(WORLD_W, PATH_TOP_Y + 9);
+    for (let x = WORLD_W; x >= 0; x -= 64) {
+        const wy = PATH_TOP_Y + 7 + Math.cos(x * 0.03) * 3;
+        ctx.lineTo(x, wy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(camOffset * -18, 0);
+    if (b.id === 'forest') {
+        for (let i = 0; i < 14; i++) {
+            const px = 45 + (i * 98) % (WORLD_W + 60);
+            const py = PATH_TOP_Y + 26 + ((i * 53) % 185);
+            const s = 0.65 + (py - PATH_TOP_Y) / 260;
+            ctx.fillStyle = i % 3 === 0 ? 'rgba(84, 158, 62, 0.34)' : 'rgba(138, 92, 42, 0.24)';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 32 * s, 9 * s, (i % 2 === 0 ? 0.08 : -0.06), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        for (let i = 0; i < 18; i++) {
+            const px = 20 + (i * 79) % WORLD_W;
+            const py = PATH_TOP_Y + 22 + ((i * 67) % 195);
+            const s = 0.65 + (py - PATH_TOP_Y) / 250;
+            ctx.fillStyle = i % 2 === 0 ? '#a87d4f' : '#855f38';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 6.5 * s, 3.2 * s, i, 0, Math.PI * 2);
+            ctx.fill();
+            if (i % 3 === 0) {
+                ctx.fillStyle = i % 2 === 0 ? '#d97706' : '#65a30d';
+                ctx.beginPath();
+                ctx.ellipse(px + 12 * s, py + 4 * s, 5 * s, 2.4 * s, 0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    } else if (b.id === 'swamp') {
+        for (let i = 0; i < 9; i++) {
+            const px = 70 + (i * 145) % (WORLD_W + 40);
+            const py = PATH_TOP_Y + 34 + ((i * 61) % 165);
+            const s = 0.7 + (py - PATH_TOP_Y) / 240;
+            ctx.fillStyle = 'rgba(28, 128, 108, 0.38)';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 44 * s, 12 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(182, 245, 224, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(px - 10 * s, py - 2 * s, 16 * s, 3.5 * s, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        for (let i = 0; i < 14; i++) {
+            const px = 35 + (i * 96) % WORLD_W;
+            const py = PATH_TOP_Y + 25 + ((i * 47) % 190);
+            const s = 0.65 + (py - PATH_TOP_Y) / 260;
+            ctx.fillStyle = '#3b6e5c';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 12 * s, 5 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#5ab88c';
+            ctx.beginPath();
+            ctx.arc(px - 4 * s, py - 2 * s, 2.5 * s, 0, Math.PI * 2);
+            ctx.arc(px + 2 * s, py - 3 * s, 2 * s, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (b.id === 'cave') {
+        for (let i = 0; i < 12; i++) {
+            const px = 50 + (i * 114) % WORLD_W;
+            const py = PATH_TOP_Y + 28 + ((i * 59) % 180);
+            const s = 0.65 + (py - PATH_TOP_Y) / 250;
+            ctx.fillStyle = 'rgba(195, 232, 255, 0.16)';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 36 * s, 8 * s, (i % 2 ? 0.1 : -0.1), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        for (let i = 0; i < 16; i++) {
+            const px = 30 + (i * 86) % WORLD_W;
+            const py = PATH_TOP_Y + 24 + ((i * 71) % 192);
+            const s = 0.65 + (py - PATH_TOP_Y) / 250;
+            ctx.fillStyle = i % 2 === 0 ? '#7dd3fc' : '#a78bfa';
+            ctx.beginPath();
+            ctx.moveTo(px - 4 * s, py);
+            ctx.lineTo(px, py - 6 * s);
+            ctx.lineTo(px + 5 * s, py + 1 * s);
+            ctx.lineTo(px - 1 * s, py + 3 * s);
+            ctx.closePath();
+            ctx.fill();
+        }
+    } else if (b.id === 'fire') {
+        for (let i = 0; i < 12; i++) {
+            const px = 40 + (i * 118) % WORLD_W;
+            const py = PATH_TOP_Y + 30 + ((i * 57) % 175);
+            const s = 0.65 + (py - PATH_TOP_Y) / 250;
+            ctx.fillStyle = 'rgba(42, 16, 16, 0.34)';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 28 * s, 7.5 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        for (let i = 0; i < 7; i++) {
+            const px = 85 + (i * 175) % (WORLD_W - 80);
+            const py = PATH_TOP_Y + 42 + ((i * 49) % 150);
+            const glow = 0.45 + Math.sin(globalTime * 2.2 + i) * 0.2;
+            ctx.strokeStyle = `rgba(255, 145, 45, ${glow})`;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(px - 22, py);
+            ctx.lineTo(px - 4, py + 6);
+            ctx.lineTo(px + 18, py - 2);
+            ctx.stroke();
+        }
+        for (let i = 0; i < 15; i++) {
+            const px = 25 + (i * 91) % WORLD_W;
+            const py = PATH_TOP_Y + 26 + ((i * 63) % 190);
+            const s = 0.65 + (py - PATH_TOP_Y) / 250;
+            ctx.fillStyle = '#3b1c1a';
+            ctx.beginPath();
+            ctx.ellipse(px, py, 7 * s, 3.6 * s, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    ctx.restore();
+
+    const renderQueue = [];
+    b.hotspots.forEach(h => renderQueue.push({ y: h.y, draw: () => drawHotspot(h) }));
+    renderQueue.push({
+        y: b.npc.y,
+        draw: () => {
+            const s = depthScale(b.npc.y);
+            const dx = player.x - b.npc.x;
+            const dist = Math.hypot(dx, player.y - b.npc.y);
+            const lookX = dist < 340 ? Math.max(-1, Math.min(1, dx / 180)) : 0;
+            drawMinion(ctx, b.npc.type, b.npc.x, b.npc.y, s, globalTime, false, b.rimColor, {
+                lookX,
+                isBoss: true,
+                talking: dialogueOpen && activeDialogueNpc === b.npc && isNpcSpeaking
+            });
+            if (!seals[b.id]) {
+                ctx.fillStyle = '#fff066';
+                ctx.strokeStyle = '#5c2d08';
+                ctx.lineWidth = 5;
+                ctx.font = 'bold 40px Philosopher, serif';
+                ctx.textAlign = 'center';
+                const qy = b.npc.y - 135 * s + Math.sin(globalTime * 4) * 6;
+                ctx.strokeText('!', b.npc.x, qy);
+                ctx.fillText('!', b.npc.x, qy);
+            }
+        }
+    });
+    if (b.helper) {
+        renderQueue.push({
+            y: b.helper.y,
+            draw: () => {
+                const s = depthScale(b.helper.y) * 0.84;
+                const dx = player.x - b.helper.x;
+                const dist = Math.hypot(dx, player.y - b.helper.y);
+                const lookX = dist < 300 ? Math.max(-1, Math.min(1, dx / 160)) : 0;
+                drawMinion(ctx, b.helper.type, b.helper.x, b.helper.y, s, globalTime + 1.2, false, b.rimColor, {
+                    lookX,
+                    isBoss: false,
+                    talking: dialogueOpen && activeDialogueNpc === b.helper && isNpcSpeaking
+                });
+                if (!helperQuests[b.id]) {
+                    const helperReqMap = { forest: 'forest_lantern', swamp: 'swamp_wreath', cave: 'cave_chime', fire: 'fire_hearth' };
+                    const ready = inventory.includes(helperReqMap[b.id]);
+                    ctx.fillStyle = ready ? '#4ade80' : '#bae6fd';
+                    ctx.strokeStyle = ready ? '#14532d' : '#0c4a6e';
+                    ctx.lineWidth = 4;
+                    ctx.font = 'bold 34px Philosopher, serif';
+                    ctx.textAlign = 'center';
+                    const qy = b.helper.y - 118 * s + Math.sin(globalTime * (ready ? 7 : 4) + 1) * (ready ? 8 : 5);
+                    ctx.strokeText('?', b.helper.x, qy);
+                    ctx.fillText('?', b.helper.x, qy);
+                }
+            }
+        });
+    }
+    if (b.extraNpcs) {
+        b.extraNpcs.forEach((en, idx) => {
+            renderQueue.push({
+                y: en.y,
+                draw: () => {
+                    const s = depthScale(en.y) * 0.78;
+                    const dx = player.x - en.x;
+                    const dist = Math.hypot(dx, player.y - en.y);
+                    const lookX = dist < 300 ? Math.max(-1, Math.min(1, dx / 160)) : 0;
+                    drawMinion(ctx, en.type, en.x, en.y, s, globalTime + 2.4 + idx * 0.9, false, b.rimColor, {
+                        lookX,
+                        isBoss: false,
+                        talking: dialogueOpen && activeDialogueNpc === en && isNpcSpeaking
+                    });
+                    if (!extraNpcQuests[en.id]) {
+                        const ready = inventory.includes(en.reqItem);
+                        ctx.fillStyle = ready ? '#4ade80' : '#fde68a';
+                        ctx.strokeStyle = ready ? '#14532d' : '#78350f';
+                        ctx.lineWidth = 4;
+                        ctx.font = 'bold 30px Philosopher, serif';
+                        ctx.textAlign = 'center';
+                        const qy = en.y - 112 * s + Math.sin(globalTime * (ready ? 7 : 4.2) + idx) * (ready ? 8 : 5);
+                        ctx.strokeText('?', en.x, qy);
+                        ctx.fillText('?', en.x, qy);
+                    }
+                }
+            });
+        });
+    }
+    renderQueue.push({
+        y: player.y,
+        draw: () => drawFaddey(ctx, player.x, player.y, player.facing, depthScale(player.y), player.animTime, player.blinkTimer < 0, b.rimColor)
+    });
+    renderQueue.sort((a, z) => a.y - z.y);
+    renderQueue.forEach(item => item.draw());
+
+    flaskDrops.forEach(d => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, d.life * 1.4));
+        ctx.fillStyle = '#facc15';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    confettiParticles.forEach(c => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, c.life));
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    particles.forEach(p => {
+        ctx.fillStyle = b.particleColor;
+        ctx.beginPath();
+        if (b.particleType === 'butterfly') {
+            const wing = Math.abs(Math.sin(globalTime * 10 + p.phase)) * 5.5;
+            ctx.ellipse(p.x - 3.5, p.y, 4.5, wing + 1, 0.3, 0, Math.PI * 2);
+            ctx.ellipse(p.x + 3.5, p.y, 4.5, wing + 1, -0.3, 0, Math.PI * 2);
+        } else {
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        }
+        ctx.fill();
+    });
+
+    if (hoveredHotspot && !dialogueOpen && gameStarted) {
+        const text = selectedItemId
+            ? `${ITEMS_DB[selectedItemId].icon} → ${hoveredHotspot.name}`
+            : hoveredHotspot.name;
+        ctx.font = '800 15px Nunito, sans-serif';
+        const tw = ctx.measureText(text).width;
+        const bx = hoveredHotspot.x - tw / 2 - 14;
+        const by = hoveredHotspot.y - 195;
+        ctx.fillStyle = '#fff5dc';
+        ctx.strokeStyle = '#7d4e24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(bx, by, tw + 28, 32, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#42240c';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, hoveredHotspot.x, by + 21);
+    }
+
+    ctx.restore();
+}
+
+let lastTime = 0;
+function loop(ts) {
+    const dt = Math.min((ts - lastTime) / 1000, 0.05);
+    lastTime = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+}
+
+window.onload = () => {
+    if (window.Telegram && window.Telegram.WebApp) {
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        const isAtLeast = (v) => typeof tg.isVersionAtLeast === 'function' && tg.isVersionAtLeast(v);
+        if (isAtLeast('8.0') && typeof tg.requestFullscreen === 'function') {
+            tg.requestFullscreen();
+        }
+        if (isAtLeast('7.7') && typeof tg.disableVerticalSwipes === 'function') {
+            tg.disableVerticalSwipes();
+        }
+        if (isAtLeast('6.1')) {
+            if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#1f140d');
+            if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#1f140d');
+        }
+    }
+    renderMinimap();
+    renderInventory();
+    updateContinueButton();
+    requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
