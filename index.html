@@ -33,7 +33,9 @@
             position: relative;
             width: 100vw;
             height: 100vh;
+            height: 100dvh;
             overflow: hidden;
+            overscroll-behavior: none;
             background: radial-gradient(circle at center, #3b2618 0%, #170e08 100%);
         }
         /* Режим эмулятора телефона (только на ПК) */
@@ -208,6 +210,130 @@
             background: #f5b942;
             transform: scale(0.93);
         }
+        /* Адаптация под вертикальный экран телефона (основной мобильный режим) */
+        @media (max-width: 639px) {
+            .fantasy-panel {
+                border-width: 2px;
+                border-radius: 12px;
+            }
+            #hudTopLeft {
+                top: max(8px, env(safe-area-inset-top)) !important;
+                left: max(8px, env(safe-area-inset-left)) !important;
+                gap: 5px !important;
+                flex-wrap: nowrap;
+            }
+            #hudTopLeft .fantasy-panel {
+                padding: 5px 8px !important;
+                font-size: 13px !important;
+            }
+            #hudTopLeft h1 {
+                font-size: 12px !important;
+                line-height: 1.1 !important;
+            }
+            #titleCardBox {
+                max-width: 140px;
+                overflow: hidden;
+            }
+            #biomeSubtitle {
+                font-size: 9px !important;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            #hudTopRight {
+                top: max(8px, env(safe-area-inset-top)) !important;
+                right: max(8px, env(safe-area-inset-right)) !important;
+                gap: 5px !important;
+            }
+            #hudStatsBar {
+                padding: 4px 8px !important;
+                font-size: 10px !important;
+                gap: 4px !important;
+            }
+            #hudStatsBar .text-sm {
+                font-size: 11px !important;
+            }
+            #mapPanelBox.collapsed-mobile {
+                display: none !important;
+            }
+            #mapToggleBtn {
+                display: flex !important;
+                padding: 4px 8px !important;
+                font-size: 11px !important;
+            }
+            #mapPanelBox {
+                padding: 8px !important;
+            }
+            #minimapGrid {
+                width: 196px !important;
+                gap: 6px !important;
+            }
+            .minimap-cell {
+                min-height: 40px !important;
+                padding: 4px 6px !important;
+                font-size: 11px !important;
+            }
+            #inventoryBar {
+                bottom: max(8px, env(safe-area-inset-bottom)) !important;
+                padding: 4px 7px !important;
+                gap: 5px !important;
+                border-radius: 14px;
+            }
+            .inv-slot {
+                width: 48px !important;
+                height: 48px !important;
+                font-size: 1.7rem !important;
+                border-width: 2.5px;
+                border-radius: 10px;
+            }
+            #touchControls {
+                bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px)) !important;
+                left: max(12px, env(safe-area-inset-left)) !important;
+                right: max(12px, env(safe-area-inset-right)) !important;
+                opacity: 0.88;
+            }
+            #touchControls .grid {
+                gap: 5px !important;
+            }
+            .touch-btn {
+                width: 40px !important;
+                height: 40px !important;
+                font-size: 0.95rem !important;
+                border-radius: 11px !important;
+            }
+            #btnAction {
+                width: 50px !important;
+                height: 50px !important;
+                font-size: 1.1rem !important;
+                border-radius: 50% !important;
+            }
+            #dialogueBox {
+                bottom: max(130px, calc(env(safe-area-inset-bottom) + 120px)) !important;
+                width: 94% !important;
+            }
+            #dialogueBox > div {
+                padding: 12px !important;
+                gap: 10px !important;
+                max-height: 62vh !important;
+            }
+            #portraitWrap {
+                width: 78px !important;
+                height: 78px !important;
+                border-radius: 12px !important;
+            }
+            #dialogueName {
+                font-size: 1.15rem !important;
+            }
+            #dialogueText {
+                font-size: 0.9rem !important;
+                line-height: 1.3 !important;
+                margin-bottom: 8px !important;
+            }
+            .dialogue-choice {
+                padding: 8px 11px !important;
+                font-size: 0.85rem !important;
+            }
+        }
         /* Компактный режим для горизонтальной ориентации на телефонах */
         @media (max-height: 540px) and (orientation: landscape) {
             .fantasy-panel {
@@ -359,10 +485,10 @@
             <span>☰</span>
             <span class="hidden sm:inline">Меню</span>
         </button>
-        <div class="fantasy-panel px-3.5 py-2 flex items-center gap-2.5">
-            <span class="text-2xl drop-shadow-sm">📜</span>
-            <div>
-                <h1 class="font-fantasy text-sm sm:text-base font-bold tracking-wide text-[#4e2a0c] leading-tight">
+        <div id="titleCardBox" class="fantasy-panel px-3.5 py-2 flex items-center gap-2.5">
+            <span class="text-xl sm:text-2xl drop-shadow-sm hidden sm:inline">📜</span>
+            <div class="min-w-0">
+                <h1 class="font-fantasy text-sm sm:text-base font-bold tracking-wide text-[#4e2a0c] leading-tight truncate">
                     Химические печати
                 </h1>
                 <div id="biomeSubtitle" class="text-[11px] uppercase tracking-wider font-extrabold text-[#a15c17]">
@@ -586,7 +712,7 @@
                 Летопись дописана!
             </h2>
             <p class="text-sm font-bold text-[#4e2e14] mb-5 leading-relaxed">
-                Учёный Фаддей собрал все четыре Печати! <b>Шмыг</b> с Золотым Жёлудем, <b>Бульк</b> с Болотным Эликсиром, <b>Хмырь</b> с Рунным Ключом, а <b>Пых</b> греется у Огненного Кристалла.
+                Учёный Богдан собрал все четыре Печати! <b>Шмыг</b> с Золотым Жёлудем, <b>Бульк</b> с Болотным Эликсиром, <b>Хмырь</b> с Рунным Ключом, а <b>Пых</b> греется у Огненного Кристалла.
             </p>
             <div class="flex justify-center gap-4 text-4xl mb-6">
                 <span title="Печать Леса">🌿</span>
@@ -804,6 +930,9 @@ const PATH_BOTTOM_Y = 665;
 let scale = 1;
 let offsetX = 0;
 let offsetY = 0;
+let isPortraitView = false;
+let viewW = 1280;
+let viewH = 720;
 
 function depthScale(y) {
     const t = Math.max(0, Math.min(1, (y - PATH_TOP_Y) / (PATH_BOTTOM_Y - PATH_TOP_Y)));
@@ -815,12 +944,26 @@ function resizeCanvas() {
     const wrapper = document.getElementById('game-wrapper');
     const w = wrapper ? wrapper.clientWidth : window.innerWidth;
     const h = wrapper ? wrapper.clientHeight : window.innerHeight;
+    viewW = w;
+    viewH = h;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    scale = Math.min(w / WORLD_W, h / WORLD_H);
-    offsetX = (w - WORLD_W * scale) / 2;
-    offsetY = (h - WORLD_H * scale) / 2;
+
+    // В вертикальном режиме заполняем экран по высоте и плавно двигаем камеру за Богданом
+    isPortraitView = h > w * 1.05;
+    if (isPortraitView) {
+        scale = Math.max(h / WORLD_H, (w / WORLD_W) * 1.55);
+        offsetY = h - WORLD_H * scale;
+        if (offsetY > 0) offsetY = 0;
+        const maxShift = WORLD_W * scale - w;
+        const desired = w / 2 - player.x * scale;
+        offsetX = maxShift > 0 ? Math.max(-maxShift, Math.min(0, desired)) : (w - WORLD_W * scale) / 2;
+    } else {
+        scale = Math.min(w / WORLD_W, h / WORLD_H);
+        offsetX = (w - WORLD_W * scale) / 2;
+        offsetY = (h - WORLD_H * scale) / 2;
+    }
 }
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => {
@@ -1691,7 +1834,7 @@ function talkToExtraNpc(b, npcData, usedItem) {
             { label: 'До встречи!', action: closeDialogue }
         ]);
     }
-    return openDialogue(npcData, `Привет, Фаддей! Мне очень нужен предмет: ${npcData.reqLabel}.`, [
+    return openDialogue(npcData, `Привет, Богдан! Мне очень нужен предмет: ${npcData.reqLabel}.`, [
         { label: 'Понял, найду!', action: closeDialogue }
     ]);
 }
@@ -1772,10 +1915,10 @@ function talkToNpc(b, usedItem) {
     };
 
     const greeting = seals[b.id]
-        ? `Привет, учёный Фаддей! Печать биома «${b.shortName}» уже твоя. Хочешь повторить тривиальные названия?`
+        ? `Привет, учёный Богдан! Печать биома «${b.shortName}» уже твоя. Хочешь повторить тривиальные названия?`
         : canDoChem
             ? `Отлично! Чтобы получить Печать биома «${b.shortName}», назови все ${CHEM_DB[b.id].length} веществ этого уровня.`
-            : `Привет, Фаддей! Я — ${npc.name}. Помоги моим прихвостням собрать ${ITEMS_DB[relicId].icon} ${ITEMS_DB[relicId].name}, и тогда начнём экзамен!`;
+            : `Привет, Богдан! Я — ${npc.name}. Помоги моим прихвостням собрать ${ITEMS_DB[relicId].icon} ${ITEMS_DB[relicId].name}, и тогда начнём экзамен!`;
 
     const ch = [
         { label: canDoChem ? chemBtnLabel : `Как получить ${ITEMS_DB[relicId].name}?`, action: openChemOrHint },
@@ -1794,7 +1937,7 @@ function askChemQuestion(b) {
     }
 
     if (remaining.length === 0) {
-        return openDialogue(npc, `Невероятно, учёный Фаддей! Ты назвал все ${list.length}/${list.length} веществ этого уровня!`, [
+        return openDialogue(npc, `Невероятно, учёный Богдан! Ты назвал все ${list.length}/${list.length} веществ этого уровня!`, [
             { label: 'Повторить случайное вещество', action: () => presentChemItem(b, Math.floor(Math.random() * list.length)) },
             { label: 'Закрыть', action: closeDialogue }
         ]);
@@ -1941,41 +2084,55 @@ function drawFaddey(targetCtx, x, y, facing, s, animTime, blink, rimColor) {
     drawContactShadow(targetCtx, 0, 2, 32 * s, 10 * s, 0.48);
     targetCtx.scale(facing * s, s);
 
+    // Высокие фиолетовые ботинки с отворотами, двойными ремешками и пряжками (с арта)
     const drawShoe = (sx, isFront) => {
         targetCtx.save();
         targetCtx.translate(sx, -2);
-        targetCtx.fillStyle = isFront ? '#6b21a8' : '#581c87';
+        targetCtx.fillStyle = isFront ? '#6d28d9' : '#5b21b6';
         targetCtx.strokeStyle = '#2e1065';
         targetCtx.lineWidth = 1.6;
+        // Голенище и стопа
         targetCtx.beginPath();
-        targetCtx.moveTo(-10, -11);
-        targetCtx.lineTo(-10, -2);
-        targetCtx.lineTo(-10, 0);
-        targetCtx.lineTo(14, 0);
-        targetCtx.quadraticCurveTo(17, -2, 16, -5.5);
-        targetCtx.quadraticCurveTo(14, -9, 6, -9);
-        targetCtx.lineTo(2, -13);
-        targetCtx.lineTo(-9, -13);
+        targetCtx.moveTo(-9, -20);
+        targetCtx.lineTo(-9.5, -2);
+        targetCtx.lineTo(14.5, 0);
+        targetCtx.quadraticCurveTo(17.5, -2.5, 16, -6.5);
+        targetCtx.quadraticCurveTo(13, -9.8, 5, -9.8);
+        targetCtx.lineTo(4.5, -20);
         targetCtx.closePath();
         targetCtx.fill();
         targetCtx.stroke();
 
-        targetCtx.fillStyle = '#1e1b4b';
+        // Фиолетовый отворот сверху сапога
+        targetCtx.fillStyle = isFront ? '#7e22ce' : '#6b21a8';
         targetCtx.beginPath();
-        targetCtx.roundRect(-10.5, -2.5, 26.5, 3.2, 1.5);
+        targetCtx.roundRect(-10.5, -24, 16.5, 6.2, 2.2);
         targetCtx.fill();
-        targetCtx.beginPath();
-        targetCtx.roundRect(-10.5, -3.5, 8.5, 4.2, 1.2);
-        targetCtx.fill();
-
-        targetCtx.strokeStyle = '#e9d5ff';
-        targetCtx.lineWidth = 1.4;
-        targetCtx.beginPath();
-        targetCtx.moveTo(-1, -11.2); targetCtx.lineTo(3, -10.5);
-        targetCtx.moveTo(1, -9.2); targetCtx.lineTo(5, -8.5);
         targetCtx.stroke();
 
-        targetCtx.fillStyle = 'rgba(216, 180, 254, 0.42)';
+        // Подошва
+        targetCtx.fillStyle = '#1e1b4b';
+        targetCtx.beginPath();
+        targetCtx.roundRect(-10.5, -2.5, 27, 3.2, 1.5);
+        targetCtx.fill();
+
+        // Два кожаных ремешка с бронзовыми пряжками
+        targetCtx.strokeStyle = '#4c1d95';
+        targetCtx.lineWidth = 2.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-9, -15); targetCtx.lineTo(4.5, -15);
+        targetCtx.moveTo(-9.2, -9.8); targetCtx.lineTo(4.8, -9.8);
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = '#d4a373';
+        targetCtx.strokeStyle = '#5c3a21';
+        targetCtx.lineWidth = 0.8;
+        targetCtx.fillRect(-2.5, -16.8, 4.4, 3.4);
+        targetCtx.strokeRect(-2.5, -16.8, 4.4, 3.4);
+        targetCtx.fillRect(-1.8, -11.5, 4.4, 3.4);
+        targetCtx.strokeRect(-1.8, -11.5, 4.4, 3.4);
+
+        targetCtx.fillStyle = 'rgba(216, 180, 254, 0.38)';
         targetCtx.beginPath();
         targetCtx.ellipse(9.5, -6.2, 4.5, 1.6, 0.15, 0, Math.PI * 2);
         targetCtx.fill();
@@ -1984,26 +2141,44 @@ function drawFaddey(targetCtx, x, y, facing, s, animTime, blink, rimColor) {
     drawShoe(-8 + walk * 9, false);
     drawShoe(8 - walk * 9, true);
 
-    const pantsGrad = targetCtx.createLinearGradient(-18, -42, 18, -8);
-    pantsGrad.addColorStop(0, '#16a34a');
-    pantsGrad.addColorStop(0.6, '#15803d');
-    pantsGrad.addColorStop(1, '#14532d');
+    // Тёмно-зелёные брюки
+    const pantsGrad = targetCtx.createLinearGradient(-18, -44, 18, -12);
+    pantsGrad.addColorStop(0, '#2d6a4f');
+    pantsGrad.addColorStop(0.6, '#1b4332');
+    pantsGrad.addColorStop(1, '#102a1f');
     targetCtx.fillStyle = pantsGrad;
-    targetCtx.strokeStyle = '#052e16';
+    targetCtx.strokeStyle = '#081c15';
     targetCtx.lineWidth = 1.8;
     targetCtx.beginPath();
-    targetCtx.roundRect(-17 + walk * 7, -40, 15, 32, 6);
+    targetCtx.roundRect(-16 + walk * 7, -42, 14.5, 24, 5);
     targetCtx.fill(); targetCtx.stroke();
     targetCtx.beginPath();
-    targetCtx.roundRect(1 - walk * 7, -40, 16, 32, 6);
+    targetCtx.roundRect(1.5 - walk * 7, -42, 15, 24, 5);
     targetCtx.fill(); targetCtx.stroke();
     targetCtx.beginPath();
-    targetCtx.roundRect(-18, -46, 36, 16, 6);
+    targetCtx.roundRect(-17, -46, 34, 14, 6);
     targetCtx.fill();
 
     targetCtx.save();
     targetCtx.translate(0, breathe);
 
+    // Кожаная походная сумка на бедре (как на арте)
+    targetCtx.save();
+    targetCtx.fillStyle = '#6f4222';
+    targetCtx.strokeStyle = '#361d0b';
+    targetCtx.lineWidth = 1.6;
+    targetCtx.beginPath();
+    targetCtx.roundRect(-27, -46, 14, 18, 4);
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.fillStyle = '#8b572a';
+    targetCtx.beginPath();
+    targetCtx.roundRect(-27, -46, 14, 7, 3);
+    targetCtx.fill();
+    targetCtx.stroke();
+    targetCtx.restore();
+
+    // Задняя пола белого халата
     const coatBackGrad = targetCtx.createLinearGradient(-28, -72, 24, -18);
     coatBackGrad.addColorStop(0, '#f8fafc');
     coatBackGrad.addColorStop(0.6, '#cbd5e1');
@@ -2013,149 +2188,177 @@ function drawFaddey(targetCtx, x, y, facing, s, animTime, blink, rimColor) {
     targetCtx.lineWidth = 2;
     targetCtx.beginPath();
     targetCtx.moveTo(-18, -72);
-    targetCtx.lineTo(-30 - walk * 4, -22);
+    targetCtx.lineTo(-29 - walk * 4, -22);
     targetCtx.lineTo(-10, -24);
     targetCtx.lineTo(14, -22);
     targetCtx.lineTo(24, -72);
     targetCtx.closePath();
     targetCtx.fill(); targetCtx.stroke();
 
-    targetCtx.fillStyle = '#475569';
+    // Кремово-бежевая рубашка с отложным воротником (как на арте)
+    targetCtx.fillStyle = '#f3e5ab';
+    targetCtx.strokeStyle = '#8b6f3d';
+    targetCtx.lineWidth = 1.1;
     targetCtx.beginPath();
-    targetCtx.roundRect(-14, -72, 28, 30, 6);
+    targetCtx.roundRect(-13, -74, 26, 28, 6);
     targetCtx.fill();
-    targetCtx.fillStyle = '#0f172a';
-    targetCtx.beginPath();
-    targetCtx.moveTo(0, -72);
-    targetCtx.lineTo(5, -67);
-    targetCtx.lineTo(3, -46);
-    targetCtx.lineTo(-3, -46);
-    targetCtx.lineTo(-5, -67);
-    targetCtx.closePath();
-    targetCtx.fill();
+    targetCtx.stroke();
 
+    // Фиолетовая жилетка с тремя бронзовыми пуговицами (как на арте)
     const vestGrad = targetCtx.createLinearGradient(-16, -70, 16, -40);
-    vestGrad.addColorStop(0, '#9333ea');
-    vestGrad.addColorStop(0.6, '#6b21a8');
-    vestGrad.addColorStop(1, '#3b0764');
+    vestGrad.addColorStop(0, '#8e44ad');
+    vestGrad.addColorStop(0.6, '#6c3483');
+    vestGrad.addColorStop(1, '#4a235a');
     targetCtx.fillStyle = vestGrad;
     targetCtx.strokeStyle = '#2e1065';
     targetCtx.lineWidth = 1.6;
     targetCtx.beginPath();
-    targetCtx.moveTo(-16, -72);
-    targetCtx.lineTo(-5, -52);
-    targetCtx.lineTo(5, -52);
-    targetCtx.lineTo(16, -72);
-    targetCtx.lineTo(17, -41);
-    targetCtx.lineTo(0, -37);
-    targetCtx.lineTo(-17, -41);
+    targetCtx.moveTo(-15, -72);
+    targetCtx.lineTo(-5, -55);
+    targetCtx.lineTo(5, -55);
+    targetCtx.lineTo(15, -72);
+    targetCtx.lineTo(16, -40);
+    targetCtx.lineTo(0, -36);
+    targetCtx.lineTo(-16, -40);
     targetCtx.closePath();
     targetCtx.fill(); targetCtx.stroke();
-    targetCtx.fillStyle = '#e2e8f0';
-    targetCtx.beginPath();
-    targetCtx.arc(0, -49, 1.8, 0, Math.PI * 2);
-    targetCtx.arc(0, -43, 1.8, 0, Math.PI * 2);
-    targetCtx.fill();
+    targetCtx.fillStyle = '#d4a373';
+    targetCtx.strokeStyle = '#5c3a21';
+    targetCtx.lineWidth = 0.7;
+    [[-1, -50], [-1, -44.5], [-1, -39.5]].forEach(([bx, by]) => {
+        targetCtx.beginPath();
+        targetCtx.arc(bx, by, 1.8, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+    });
 
+    // Передние полы белого халата с лацканами и карманами
     const coatGrad = targetCtx.createLinearGradient(-22, -74, 24, -18);
     coatGrad.addColorStop(0, '#ffffff');
-    coatGrad.addColorStop(0.65, '#e2e8f0');
-    coatGrad.addColorStop(1, '#94a3b8');
+    coatGrad.addColorStop(0.65, '#eae6df');
+    coatGrad.addColorStop(1, '#c7c1b8');
     targetCtx.fillStyle = coatGrad;
-    targetCtx.strokeStyle = '#1e293b';
-    targetCtx.lineWidth = 2;
+    targetCtx.strokeStyle = '#2b2118';
+    targetCtx.lineWidth = 1.9;
 
     targetCtx.beginPath();
-    targetCtx.moveTo(-12, -74);
+    targetCtx.moveTo(-11, -74);
     targetCtx.lineTo(-22, -70);
-    targetCtx.lineTo(-26 - walk * 3, -24);
-    targetCtx.lineTo(-10, -26);
-    targetCtx.lineTo(-10, -52);
+    targetCtx.lineTo(-25 - walk * 3, -22);
+    targetCtx.lineTo(-9, -24);
+    targetCtx.lineTo(-9, -52);
     targetCtx.closePath();
     targetCtx.fill(); targetCtx.stroke();
 
     targetCtx.beginPath();
-    targetCtx.moveTo(12, -74);
+    targetCtx.moveTo(11, -74);
     targetCtx.lineTo(22, -70);
-    targetCtx.lineTo(25 + walk * 3, -25);
-    targetCtx.lineTo(9, -27);
+    targetCtx.lineTo(24 + walk * 3, -23);
+    targetCtx.lineTo(9, -25);
     targetCtx.lineTo(9, -52);
     targetCtx.closePath();
     targetCtx.fill(); targetCtx.stroke();
 
-    targetCtx.strokeStyle = '#cbd5e1';
+    // Нагрудный карман с чёрной и синей ручками
+    targetCtx.fillStyle = '#f8f6f2';
+    targetCtx.strokeStyle = '#78716c';
+    targetCtx.lineWidth = 1.1;
+    targetCtx.fillRect(10.5, -59, 9.5, 9.5);
+    targetCtx.strokeRect(10.5, -59, 9.5, 9.5);
+    targetCtx.strokeStyle = '#1e293b';
+    targetCtx.lineWidth = 1.8;
+    targetCtx.beginPath(); targetCtx.moveTo(13, -59); targetCtx.lineTo(13, -64.5); targetCtx.stroke();
+    targetCtx.strokeStyle = '#2563eb';
+    targetCtx.beginPath(); targetCtx.moveTo(16.8, -59); targetCtx.lineTo(16.8, -64.2); targetCtx.stroke();
+
+    // Кожаный ремень через плечо от сумки
+    targetCtx.strokeStyle = '#6b3e1f';
+    targetCtx.lineWidth = 4.4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(13, -72);
+    targetCtx.lineTo(-20, -39);
+    targetCtx.stroke();
+    targetCtx.strokeStyle = '#3b1f0b';
+    targetCtx.lineWidth = 1;
+    targetCtx.stroke();
+
+    // Левая рука
+    targetCtx.strokeStyle = '#e7e2da';
     targetCtx.lineWidth = 10;
     targetCtx.lineCap = 'round';
     targetCtx.beginPath();
     targetCtx.moveTo(-16, -66);
-    targetCtx.lineTo(-22, -48);
+    targetCtx.lineTo(-23, -48);
     targetCtx.lineTo(-14, -36);
     targetCtx.stroke();
     targetCtx.fillStyle = '#f5c396';
     targetCtx.beginPath(); targetCtx.arc(-13, -35, 5, 0, Math.PI * 2); targetCtx.fill();
 
+    // Правая рука с круглой колбой (как на арте)
     const handX = 36 + walk * 3;
     const handY = -62 + Math.sin(globalTime * 2.5) * 1.5;
-    targetCtx.strokeStyle = '#f8fafc';
+    targetCtx.strokeStyle = '#f8f6f2';
     targetCtx.lineWidth = 10.5;
     targetCtx.beginPath();
     targetCtx.moveTo(16, -66);
     targetCtx.lineTo(handX - 4, handY + 2);
     targetCtx.stroke();
-    targetCtx.strokeStyle = '#1e293b';
+    targetCtx.strokeStyle = '#2b2118';
     targetCtx.lineWidth = 1.6;
     targetCtx.stroke();
 
+    // Круглая колба с золотистым зельем и пузырьками
     const isPouring = player.flaskPourTimer > 0;
     const pourTilt = isPouring ? 1.15 : slosh * 0.45;
     targetCtx.save();
     targetCtx.translate(handX + 8, handY - 12);
     targetCtx.rotate(pourTilt);
-    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-    targetCtx.strokeStyle = '#1e293b';
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    targetCtx.strokeStyle = '#2b2118';
     targetCtx.lineWidth = 1.8;
+    // Горлышко
     targetCtx.beginPath();
-    targetCtx.moveTo(-4, -18);
-    targetCtx.lineTo(4, -18);
-    targetCtx.lineTo(4, -8);
-    targetCtx.lineTo(15, 13);
-    targetCtx.quadraticCurveTo(0, 17, -15, 13);
-    targetCtx.lineTo(-4, -8);
-    targetCtx.closePath();
+    targetCtx.roundRect(-5, -20, 10, 14, 2);
+    targetCtx.fill();
+    targetCtx.stroke();
+    // Круглое тело колбы
+    targetCtx.beginPath();
+    targetCtx.arc(0, 5, 14.5, 0, Math.PI * 2);
     targetCtx.fill();
     const lvl = Math.max(0.08, Math.min(1, player.flaskLevel));
-    const liqTopY = 14 - lvl * 14;
+    const liqTopY = 17 - lvl * 17;
     targetCtx.save();
     targetCtx.clip();
-    const liqGrad = targetCtx.createLinearGradient(0, liqTopY, 0, 16);
+    const liqGrad = targetCtx.createLinearGradient(0, liqTopY, 0, 19);
     liqGrad.addColorStop(0, '#fef08a');
-    liqGrad.addColorStop(0.5, '#facc15');
-    liqGrad.addColorStop(1, '#ca8a04');
+    liqGrad.addColorStop(0.45, '#f59e0b');
+    liqGrad.addColorStop(1, '#d97706');
     targetCtx.fillStyle = liqGrad;
     targetCtx.shadowColor = '#facc15';
-    targetCtx.shadowBlur = 10;
+    targetCtx.shadowBlur = 12;
     targetCtx.beginPath();
     targetCtx.moveTo(-18, liqTopY + slosh * 8);
     targetCtx.lineTo(18, liqTopY - slosh * 8);
-    targetCtx.lineTo(18, 20);
-    targetCtx.lineTo(-18, 20);
+    targetCtx.lineTo(18, 22);
+    targetCtx.lineTo(-18, 22);
     targetCtx.closePath();
     targetCtx.fill();
     targetCtx.shadowBlur = 0;
-    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
     const bubOff = (globalTime * 18) % 14;
     targetCtx.beginPath();
-    targetCtx.arc(-4, 12 - bubOff * 0.7, 1.8, 0, Math.PI * 2);
-    targetCtx.arc(4, 13 - ((bubOff + 6) % 14) * 0.7, 1.5, 0, Math.PI * 2);
+    targetCtx.arc(-4, 12 - bubOff * 0.7, 2.0, 0, Math.PI * 2);
+    targetCtx.arc(4, 13 - ((bubOff + 6) % 14) * 0.7, 1.6, 0, Math.PI * 2);
     targetCtx.fill();
     targetCtx.restore();
     targetCtx.beginPath();
-    targetCtx.moveTo(-4, -18); targetCtx.lineTo(4, -18); targetCtx.lineTo(4, -8);
-    targetCtx.lineTo(15, 13); targetCtx.quadraticCurveTo(0, 17, -15, 13); targetCtx.lineTo(-4, -8);
-    targetCtx.closePath(); targetCtx.stroke();
-    targetCtx.strokeStyle = 'rgba(255,255,255,0.85)';
-    targetCtx.lineWidth = 2;
-    targetCtx.beginPath(); targetCtx.moveTo(-3, -6); targetCtx.lineTo(-10, 9); targetCtx.stroke();
+    targetCtx.arc(0, 5, 14.5, 0, Math.PI * 2);
+    targetCtx.stroke();
+    targetCtx.strokeStyle = 'rgba(255,255,255,0.88)';
+    targetCtx.lineWidth = 2.1;
+    targetCtx.beginPath();
+    targetCtx.arc(0, 5, 11.2, -2.5, -1.65);
+    targetCtx.stroke();
     targetCtx.restore();
 
     targetCtx.fillStyle = '#f5c396';
@@ -2165,78 +2368,109 @@ function drawFaddey(targetCtx, x, y, facing, s, animTime, blink, rimColor) {
 
     targetCtx.translate(0, Math.sin(animTime * 2) * (isMoving ? 1.4 : 0));
 
-    const headGrad = targetCtx.createRadialGradient(4, -95, 4, 0, -90, 24);
-    headGrad.addColorStop(0, '#ffe8d1');
-    headGrad.addColorStop(0.65, '#f5c396');
-    headGrad.addColorStop(1, '#c88b5f');
-    targetCtx.fillStyle = headGrad;
-    targetCtx.strokeStyle = rimColor;
-    targetCtx.lineWidth = 1.6;
+    // Уши
+    targetCtx.fillStyle = '#eab689';
+    targetCtx.strokeStyle = '#9a633c';
+    targetCtx.lineWidth = 1.2;
     targetCtx.beginPath();
-    targetCtx.ellipse(2, -91, 16.5, 21.5, -0.05, 0, Math.PI * 2);
+    targetCtx.ellipse(-13.5, -92, 3.8, 5.8, -0.15, 0, Math.PI * 2);
     targetCtx.fill(); targetCtx.stroke();
 
-    const curls = [
-        [-14, -100, 7.2], [-17, -107, 7.8], [-12, -113, 8.2],
-        [-5, -117, 8.8], [3, -118, 9.0], [11, -115, 8.2],
-        [16, -108, 7.8], [15, -101, 6.6], [-2, -110, 8.5],
-        [6, -109, 8.0], [-9, -106, 7.5], [12, -103, 6.5]
-    ];
-    targetCtx.fillStyle = '#111827';
-    targetCtx.strokeStyle = '#030712';
-    targetCtx.lineWidth = 1.2;
-    curls.forEach(([cx, cy, cr]) => {
-        targetCtx.beginPath();
-        targetCtx.arc(cx, cy, cr, 0, Math.PI * 2);
-        targetCtx.fill();
-        targetCtx.stroke();
-    });
-    targetCtx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
-    targetCtx.lineWidth = 1.5;
+    // Голова учёного Богдана (пропорции и мягкий подбородок как на арте)
+    const headGrad = targetCtx.createRadialGradient(4, -95, 4, 0, -90, 24);
+    headGrad.addColorStop(0, '#ffe8d1');
+    headGrad.addColorStop(0.68, '#f5c396');
+    headGrad.addColorStop(1, '#cf9366');
+    targetCtx.fillStyle = headGrad;
+    targetCtx.strokeStyle = '#8b5732';
+    targetCtx.lineWidth = 1.4;
+    targetCtx.beginPath();
+    targetCtx.ellipse(2, -91.5, 15.8, 20.2, -0.03, 0, Math.PI * 2);
+    targetCtx.fill(); targetCtx.stroke();
+
+    // Задняя часть волос (объёмный силуэт)
+    targetCtx.fillStyle = '#332012';
+    targetCtx.beginPath();
+    targetCtx.ellipse(1, -104, 18.5, 13.5, -0.08, Math.PI, Math.PI * 2);
+    targetCtx.fill();
+
+    // Выразительная вьющаяся причёска с волной набок (полностью по арту)
+    targetCtx.fillStyle = '#472d1b';
+    targetCtx.strokeStyle = '#1f1208';
+    targetCtx.lineWidth = 1.4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-13, -95);
+    targetCtx.quadraticCurveTo(-18, -106, -12, -116);
+    targetCtx.quadraticCurveTo(-7, -122, -1, -119);
+    targetCtx.quadraticCurveTo(5, -126, 13, -119);
+    targetCtx.quadraticCurveTo(21, -115, 18, -104);
+    targetCtx.quadraticCurveTo(16, -98, 12, -103);
+    targetCtx.quadraticCurveTo(5, -108, -2, -106);
+    targetCtx.quadraticCurveTo(-9, -105, -13, -95);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.stroke();
+
+    // Завитки и мягкие блики на чёлке
+    targetCtx.strokeStyle = '#6f4b31';
+    targetCtx.lineWidth = 2.0;
     targetCtx.lineCap = 'round';
-    [[-12, -112, 4.2], [-4, -116, 4.8], [4, -117, 5.0], [11, -114, 4.2], [-1, -109, 4.2]].forEach(([cx, cy, cr]) => {
-        targetCtx.beginPath();
-        targetCtx.arc(cx, cy, cr, -2.5, -0.9);
-        targetCtx.stroke();
-    });
-
-    targetCtx.fillStyle = '#1f2937';
     targetCtx.beginPath();
-    targetCtx.moveTo(-12, -80);
-    targetCtx.quadraticCurveTo(-8, -68, 4, -67);
-    targetCtx.quadraticCurveTo(15, -69, 17, -81);
-    targetCtx.quadraticCurveTo(12, -73, 4, -73);
-    targetCtx.quadraticCurveTo(-6, -73, -12, -80);
+    targetCtx.moveTo(-9, -112); targetCtx.quadraticCurveTo(-2, -118, 6, -114);
+    targetCtx.moveTo(2, -118); targetCtx.quadraticCurveTo(9, -120, 14, -112);
+    targetCtx.moveTo(-12, -105); targetCtx.quadraticCurveTo(-8, -110, -4, -109);
+    targetCtx.stroke();
+
+    // Выразительные брови «домиком» (как на арте)
+    targetCtx.strokeStyle = '#2d1a0e';
+    targetCtx.lineWidth = 2.2;
+    targetCtx.lineCap = 'round';
+    targetCtx.beginPath();
+    targetCtx.moveTo(-6, -102.5); targetCtx.quadraticCurveTo(-1, -105.5, 3, -103);
+    targetCtx.moveTo(8, -103); targetCtx.quadraticCurveTo(12, -105.5, 16, -102.5);
+    targetCtx.stroke();
+
+    // Аккуратная бородка / эспаньолка вокруг подбородка
+    targetCtx.fillStyle = '#3a2414';
+    targetCtx.beginPath();
+    targetCtx.moveTo(-4, -75.5);
+    targetCtx.quadraticCurveTo(4.5, -67, 13, -75.5);
+    targetCtx.quadraticCurveTo(8, -72.5, 4.5, -72.5);
+    targetCtx.quadraticCurveTo(1, -72.5, -4, -75.5);
     targetCtx.closePath();
     targetCtx.fill();
 
-    targetCtx.fillStyle = '#1e1b18';
+    // Изогнутые аккуратные усы
     targetCtx.beginPath();
-    targetCtx.moveTo(-8, -81);
-    targetCtx.quadraticCurveTo(4, -71, 14, -81);
-    targetCtx.quadraticCurveTo(4, -78, -8, -81);
-    targetCtx.closePath();
-    targetCtx.fill();
-    targetCtx.fillStyle = '#ffffff';
-    targetCtx.beginPath();
-    targetCtx.moveTo(-5, -80);
-    targetCtx.quadraticCurveTo(4, -75, 11, -80);
-    targetCtx.lineTo(10, -78);
-    targetCtx.quadraticCurveTo(4, -73, -4, -78);
+    targetCtx.moveTo(-3.5, -81);
+    targetCtx.quadraticCurveTo(1, -83.5, 4.5, -82);
+    targetCtx.quadraticCurveTo(8.5, -83.5, 13, -81);
+    targetCtx.quadraticCurveTo(8.5, -79.8, 4.5, -80.4);
+    targetCtx.quadraticCurveTo(0.5, -79.8, -3.5, -81);
     targetCtx.closePath();
     targetCtx.fill();
 
-    const noseGrad = targetCtx.createRadialGradient(8, -90, 1.5, 6, -88, 9);
+    // Добрая улыбка и нижняя губа
+    targetCtx.strokeStyle = '#5c2d16';
+    targetCtx.lineWidth = 1.6;
+    targetCtx.beginPath();
+    targetCtx.moveTo(-0.5, -78.2);
+    targetCtx.quadraticCurveTo(4.5, -75, 10, -78.2);
+    targetCtx.stroke();
+
+    // Мягкий округлый нос
+    const noseGrad = targetCtx.createRadialGradient(7.5, -90, 1.2, 6, -88, 7.5);
     noseGrad.addColorStop(0, '#ffedd5');
     noseGrad.addColorStop(1, '#d98f5e');
     targetCtx.fillStyle = noseGrad;
     targetCtx.strokeStyle = '#92400e';
-    targetCtx.lineWidth = 1.4;
+    targetCtx.lineWidth = 1.1;
     targetCtx.beginPath();
-    targetCtx.ellipse(7, -88, 7.5, 5.5, 0.1, 0, Math.PI * 2);
+    targetCtx.ellipse(6.2, -88, 5.8, 4.5, 0.08, 0, Math.PI * 2);
     targetCtx.fill();
     targetCtx.stroke();
 
+    // Глаза (добрый взгляд, тёмно-карие зрачки)
     if (blink) {
         targetCtx.strokeStyle = '#1f2937';
         targetCtx.lineWidth = 2;
@@ -2247,36 +2481,42 @@ function drawFaddey(targetCtx, x, y, facing, s, animTime, blink, rimColor) {
     } else {
         targetCtx.fillStyle = '#ffffff';
         targetCtx.beginPath();
-        targetCtx.arc(-1, -96, 4.2, 0, Math.PI * 2);
-        targetCtx.arc(12, -96, 4.2, 0, Math.PI * 2);
+        targetCtx.arc(-1, -96, 4.3, 0, Math.PI * 2);
+        targetCtx.arc(12, -96, 4.3, 0, Math.PI * 2);
         targetCtx.fill();
-        targetCtx.fillStyle = '#0f172a';
+        targetCtx.fillStyle = '#3b2416';
         targetCtx.beginPath();
-        targetCtx.arc(0.5, -96, 2, 0, Math.PI * 2);
-        targetCtx.arc(13.5, -96, 2, 0, Math.PI * 2);
+        targetCtx.arc(0.3, -96, 2.2, 0, Math.PI * 2);
+        targetCtx.arc(13.3, -96, 2.2, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff';
+        targetCtx.beginPath();
+        targetCtx.arc(1.1, -96.8, 0.8, 0, Math.PI * 2);
+        targetCtx.arc(14.1, -96.8, 0.8, 0, Math.PI * 2);
         targetCtx.fill();
     }
 
-    targetCtx.strokeStyle = '#1e293b';
-    targetCtx.lineWidth = 2;
-    targetCtx.fillStyle = 'rgba(224, 242, 254, 0.25)';
+    // Круглые очки в тёмной оправе
+    targetCtx.strokeStyle = '#2d1c12';
+    targetCtx.lineWidth = 2.0;
+    targetCtx.fillStyle = 'rgba(224, 242, 254, 0.2)';
     targetCtx.beginPath();
-    targetCtx.arc(-1, -96, 6.2, 0, Math.PI * 2);
+    targetCtx.arc(-1, -96, 6.4, 0, Math.PI * 2);
     targetCtx.fill(); targetCtx.stroke();
     targetCtx.beginPath();
-    targetCtx.arc(12, -96, 6.2, 0, Math.PI * 2);
+    targetCtx.arc(12, -96, 6.4, 0, Math.PI * 2);
     targetCtx.fill(); targetCtx.stroke();
     targetCtx.beginPath();
-    targetCtx.moveTo(5.2, -96); targetCtx.lineTo(5.8, -96);
-    targetCtx.moveTo(-7.2, -96); targetCtx.lineTo(-14, -94);
+    targetCtx.moveTo(5.4, -96); targetCtx.lineTo(5.6, -96);
+    targetCtx.moveTo(-7.4, -96); targetCtx.lineTo(-13.5, -94);
     targetCtx.stroke();
-    targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
-    targetCtx.lineWidth = 1.6;
+    targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+    targetCtx.lineWidth = 1.5;
     targetCtx.beginPath();
-    targetCtx.arc(-1, -96, 3.8, -2.5, -1.6);
+    targetCtx.arc(-1, -96, 4.0, -2.5, -1.6);
     targetCtx.stroke();
     targetCtx.beginPath();
-    targetCtx.arc(12, -96, 3.8, -2.5, -1.6);
+    targetCtx.arc(12, -96, 4.0, -2.5, -1.6);
     targetCtx.stroke();
 
     targetCtx.restore();
@@ -2998,9 +3238,19 @@ function update(dt) {
 
 function render() {
     const b = biomes[currentBiomeId];
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = viewW;
+    const h = viewH;
     ctx.clearRect(0, 0, w, h);
+
+    // Плавное слежение камеры за Богданом в вертикальном режиме
+    if (isPortraitView) {
+        const maxShift = WORLD_W * scale - w;
+        if (maxShift > 0) {
+            const desired = w / 2 - player.x * scale;
+            const targetOffsetX = Math.max(-maxShift, Math.min(0, desired));
+            offsetX += (targetOffsetX - offsetX) * 0.12;
+        }
+    }
 
     ctx.save();
     ctx.translate(offsetX, offsetY);
