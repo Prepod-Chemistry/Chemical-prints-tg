@@ -3096,16 +3096,16 @@ document.getElementById('menuBtn').onclick = () => {
     document.getElementById('startScreen').classList.remove('hidden');
 };
 document.getElementById('continueBtn').onclick = () => {
-    AudioSys.init();
-    enterFullscreen();
-    loadGameState();
+    try { AudioSys.init(); } catch (e) {}
+    try { enterFullscreen(); } catch (e) {}
+    try { loadGameState(); } catch (e) {}
     gameStarted = true;
     document.getElementById('startScreen').classList.add('hidden');
     showToast('Сохранение загружено!');
 };
-document.getElementById('startBtn').onclick = () => {
-    AudioSys.init();
-    enterFullscreen();
+function startNewGame() {
+    try { AudioSys.init(); } catch (e) {}
+    try { enterFullscreen(); } catch (e) {}
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
     biomes = createBiomes();
     inventory = [];
@@ -3132,7 +3132,19 @@ document.getElementById('startBtn').onclick = () => {
     renderMinimap();
     renderInventory();
     updateContinueButton();
-};
+}
+const startBtnEl = document.getElementById('startBtn');
+startBtnEl.addEventListener('click', startNewGame);
+startBtnEl.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    startNewGame();
+}, { passive: false });
+
+const continueBtnEl = document.getElementById('continueBtn');
+continueBtnEl.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    continueBtnEl.onclick();
+}, { passive: false });
 document.getElementById('codexBtn').onclick = () => {
     activeCodexBiome = currentBiomeId;
     renderCodex();
