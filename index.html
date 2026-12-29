@@ -219,8 +219,69 @@
             #hudTopLeft {
                 top: max(8px, env(safe-area-inset-top)) !important;
                 left: max(8px, env(safe-area-inset-left)) !important;
-                gap: 5px !important;
+                gap: 4px !important;
                 flex-wrap: nowrap;
+            }
+            #hudTopLeft .fantasy-panel {
+                padding: 6px 8px !important;
+                font-size: 13px !important;
+            }
+            /* На узком вертикальном экране скрываем длинный заголовок, чтобы кнопки не наезжали друг на друга */
+            #titleCardBox {
+                display: none !important;
+            }
+            #hudTopRight {
+                top: max(8px, env(safe-area-inset-top)) !important;
+                right: max(8px, env(safe-area-inset-right)) !important;
+                gap: 5px !important;
+            }
+            #hudStatsBar {
+                padding: 5px 8px !important;
+                font-size: 10px !important;
+                gap: 4px !important;
+            }
+            #hudStatsBar .text-sm {
+                font-size: 11px !important;
+            }
+            #mapPanelBox.collapsed-mobile {
+                display: none !important;
+            }
+            #mapToggleBtn {
+                display: flex !important;
+                padding: 5px 8px !important;
+                font-size: 11px !important;
+            }
+            #mapPanelBox {
+                padding: 8px !important;
+            }
+            #minimapGrid {
+                width: 196px !important;
+                gap: 6px !important;
+            }
+            .minimap-cell {
+                min-height: 40px !important;
+                padding: 4px 6px !important;
+                font-size: 11px !important;
+            }
+            /* Инвентарь внутри самой игры, чуть выше нижней кромки */
+            #inventoryBar {
+                bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)) !important;
+                padding: 4px 8px !important;
+                gap: 5px !important;
+                border-radius: 14px;
+            }
+            .inv-slot {
+                width: 48px !important;
+                height: 48px !important;
+                font-size: 1.7rem !important;
+                border-width: 2.5px;
+                border-radius: 10px;
+            }
+            #touchControls {
+                bottom: max(86px, calc(env(safe-area-inset-bottom) + 78px)) !important;
+                left: max(12px, env(safe-area-inset-left)) !important;
+                right: max(12px, env(safe-area-inset-right)) !important;
+                opacity: 0.9;
             }
             #hudTopLeft .fantasy-panel {
                 padding: 5px 8px !important;
@@ -735,11 +796,19 @@
     <div id="touchControls" class="fixed bottom-24 left-3 right-3 z-20 flex justify-between items-end pointer-events-none sm:hidden">
         <div class="grid grid-cols-3 gap-2 pointer-events-auto">
             <div></div>
-            <button id="btnUp" class="touch-btn w-12 h-12" aria-label="Вперёд">▲</button>
+            <button id="btnUp" class="touch-btn w-12 h-12" aria-label="Вперёд">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 5l7 10H5z"/></svg>
+            </button>
             <div></div>
-            <button id="btnLeft" class="touch-btn w-12 h-12" aria-label="Влево">◀</button>
-            <button id="btnDown" class="touch-btn w-12 h-12" aria-label="Назад">▼</button>
-            <button id="btnRight" class="touch-btn w-12 h-12" aria-label="Вправо">▶</button>
+            <button id="btnLeft" class="touch-btn w-12 h-12" aria-label="Влево">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M5 12l10-7v14z"/></svg>
+            </button>
+            <button id="btnDown" class="touch-btn w-12 h-12" aria-label="Назад">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 19L5 9h14z"/></svg>
+            </button>
+            <button id="btnRight" class="touch-btn w-12 h-12" aria-label="Вправо">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 12L9 5v14z"/></svg>
+            </button>
         </div>
         <div class="pointer-events-auto">
             <button id="btnAction" class="touch-btn w-14 h-14 text-[#b85a0b] border-[#d98a2b] text-xl" aria-label="Взаимодействовать">E</button>
