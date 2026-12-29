@@ -36,6 +36,41 @@
             overflow: hidden;
             background: radial-gradient(circle at center, #3b2618 0%, #170e08 100%);
         }
+        /* Режим эмулятора телефона (только на ПК) */
+        body.phone-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #2c2f3a 0%, #0f1117 100%);
+        }
+        body.phone-preview #game-wrapper {
+            border: 10px solid #18181b;
+            border-radius: 34px;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 0 2px #52525b;
+            transition: width 0.25s ease, height 0.25s ease;
+        }
+        body.phone-preview.phone-portrait #game-wrapper {
+            width: 390px;
+            height: 760px;
+            max-width: 96vw;
+            max-height: 88vh;
+        }
+        body.phone-preview.phone-landscape #game-wrapper {
+            width: 820px;
+            height: 390px;
+            max-width: 96vw;
+            max-height: 86vh;
+        }
+        #phonePreviewBar {
+            display: none;
+            gap: 8px;
+            margin-bottom: 10px;
+            z-index: 999;
+        }
+        body.phone-preview #phonePreviewBar {
+            display: flex;
+        }
         canvas#gameCanvas {
             display: block;
             width: 100%;
@@ -173,15 +208,153 @@
             background: #f5b942;
             transform: scale(0.93);
         }
+        /* Компактный режим для горизонтальной ориентации на телефонах */
+        @media (max-height: 540px) and (orientation: landscape) {
+            .fantasy-panel {
+                border-width: 2px;
+                border-radius: 10px;
+            }
+            .parchment-bar {
+                border-width: 2px;
+                border-radius: 12px;
+                padding: 3px 6px !important;
+                gap: 4px !important;
+                bottom: max(6px, env(safe-area-inset-bottom)) !important;
+            }
+            .inv-slot {
+                width: 38px !important;
+                height: 38px !important;
+                font-size: 1.35rem !important;
+                border-width: 2px;
+                border-radius: 8px;
+            }
+            #selectedItemLabel {
+                display: none !important;
+            }
+            #mapPanelBox {
+                padding: 6px !important;
+            }
+            #mapPanelBox.collapsed-mobile {
+                display: none !important;
+            }
+            #mapToggleBtn {
+                display: flex !important;
+            }
+            #minimapGrid {
+                width: 148px !important;
+                gap: 4px !important;
+            }
+            .minimap-cell {
+                min-height: 30px !important;
+                padding: 2px 5px !important;
+                font-size: 10px !important;
+                border-width: 1.5px;
+                border-radius: 6px;
+            }
+            #mapTitle {
+                display: none !important;
+            }
+            #hudStatsBar {
+                padding: 2px 7px !important;
+                font-size: 10px !important;
+                gap: 4px !important;
+            }
+            #hudStatsBar .text-sm {
+                font-size: 10.5px !important;
+            }
+            #hudTopLeft {
+                top: max(6px, env(safe-area-inset-top)) !important;
+                left: max(8px, env(safe-area-inset-left)) !important;
+                gap: 4px !important;
+            }
+            #hudTopLeft .fantasy-panel {
+                padding: 4px 7px !important;
+                font-size: 12px !important;
+            }
+            #hudTopLeft h1 {
+                font-size: 12px !important;
+            }
+            #biomeSubtitle {
+                font-size: 9px !important;
+            }
+            #hudTopRight {
+                top: max(6px, env(safe-area-inset-top)) !important;
+                right: max(8px, env(safe-area-inset-right)) !important;
+                gap: 4px !important;
+            }
+            #dialogueBox {
+                bottom: max(50px, env(safe-area-inset-bottom)) !important;
+                max-width: 84vw !important;
+            }
+            #dialogueBox > div {
+                padding: 8px 10px !important;
+                gap: 10px !important;
+                max-height: 70vh !important;
+                flex-direction: row !important;
+            }
+            #portraitWrap {
+                width: 62px !important;
+                height: 62px !important;
+                border-radius: 10px !important;
+            }
+            #dialogueName {
+                font-size: 0.95rem !important;
+            }
+            #dialogueRole {
+                font-size: 9px !important;
+                padding: 2px 6px !important;
+            }
+            #dialogueText {
+                font-size: 0.78rem !important;
+                line-height: 1.22 !important;
+                margin-bottom: 5px !important;
+            }
+            .dialogue-choice {
+                padding: 5px 9px !important;
+                font-size: 0.75rem !important;
+                line-height: 1.18 !important;
+                border-width: 2px !important;
+                border-radius: 8px !important;
+            }
+            #touchControls {
+                bottom: max(8px, env(safe-area-inset-bottom)) !important;
+                left: max(10px, env(safe-area-inset-left)) !important;
+                right: max(10px, env(safe-area-inset-right)) !important;
+                opacity: 0.86;
+            }
+            #touchControls .grid {
+                gap: 4px !important;
+            }
+            .touch-btn {
+                width: 34px !important;
+                height: 34px !important;
+                font-size: 0.85rem !important;
+                border-radius: 9px !important;
+                border-width: 2px !important;
+                box-shadow: 0 2px 6px rgba(42, 22, 8, 0.32) !important;
+            }
+            #btnAction {
+                width: 44px !important;
+                height: 44px !important;
+                font-size: 1rem !important;
+                border-radius: 50% !important;
+            }
+        }
     </style>
 </head>
 <body>
+
+<div id="phonePreviewBar">
+    <button id="previewPortraitBtn" class="fantasy-panel px-3 py-1 text-xs font-extrabold text-[#4e2a0c]">📱 Вертикально (390×760)</button>
+    <button id="previewLandscapeBtn" class="fantasy-panel px-3 py-1 text-xs font-extrabold text-[#4e2a0c]">🔄 Горизонтально (820×390)</button>
+    <button id="previewExitBtn" class="fantasy-panel px-3 py-1 text-xs font-extrabold text-[#991b1b]">✕ Обычный экран</button>
+</div>
 
 <div id="game-wrapper">
     <canvas id="gameCanvas"></canvas>
 
     <!-- Верхний левый HUD -->
-    <div class="fixed top-3 left-3 z-20 flex items-center gap-2">
+    <div id="hudTopLeft" class="fixed top-3 left-3 z-20 flex items-center gap-2">
         <button id="menuBtn" class="fantasy-panel px-3 py-2 text-xs sm:text-sm font-extrabold text-[#4e2a0c] hover:scale-105 transition flex items-center gap-1.5" title="Открыть главное меню">
             <span>☰</span>
             <span class="hidden sm:inline">Меню</span>
@@ -207,22 +380,32 @@
         <button id="fullscreenBtn" class="fantasy-panel px-3 py-2 text-sm sm:text-base font-extrabold text-[#4e2a0c] hover:scale-105 transition" title="Во весь экран">
             ⛶
         </button>
+        <button id="phonePreviewBtn" class="hidden sm:flex fantasy-panel px-3 py-2 text-sm sm:text-base font-extrabold text-[#4e2a0c] hover:scale-105 transition" title="Эмулятор телефона">
+            📱
+        </button>
     </div>
 
     <!-- Верхний правый HUD: Мини-карта 2x2 и Печати -->
-    <div class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
-        <div class="fantasy-panel p-3.5">
-            <div class="text-xs uppercase tracking-widest text-[#7d4e24] text-center mb-2 font-extrabold">
+    <div id="hudTopRight" class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
+        <div class="flex items-center gap-1.5">
+            <div id="hudStatsBar" class="fantasy-panel px-3 py-1.5 text-xs flex items-center gap-2 font-bold text-[#4e2a0c]">
+                <span>Печати:</span>
+                <span class="font-extrabold text-[#b85a0b] text-sm" id="hudSealsCount">0/4</span>
+                <span class="text-[#b5813d]">|</span>
+                <span class="hidden sm:inline">Названия тривиальных веществ:</span>
+                <span class="sm:hidden">Вещества:</span>
+                <span class="font-extrabold text-[#15803d] text-sm" id="hudChemCount">0/129</span>
+            </div>
+            <button id="mapToggleBtn" class="hidden fantasy-panel px-2.5 py-1.5 text-xs font-extrabold text-[#4e2a0c] items-center gap-1 hover:scale-105 transition" title="Показать/скрыть карту">
+                <span>🗺️</span>
+                <span>Карта</span>
+            </button>
+        </div>
+        <div id="mapPanelBox" class="fantasy-panel p-3.5 collapsed-mobile">
+            <div id="mapTitle" class="text-xs uppercase tracking-widest text-[#7d4e24] text-center mb-2 font-extrabold">
                 Карта сказки
             </div>
             <div class="grid grid-cols-2 gap-2.5 w-48 sm:w-64" id="minimapGrid"></div>
-        </div>
-        <div class="fantasy-panel px-3.5 py-1.5 text-xs flex items-center gap-2 font-bold text-[#4e2a0c]">
-            <span>Печати:</span>
-            <span class="font-extrabold text-[#b85a0b] text-sm" id="hudSealsCount">0/4</span>
-            <span class="text-[#b5813d]">|</span>
-            <span>Названия тривиальных веществ:</span>
-            <span class="font-extrabold text-[#15803d] text-sm" id="hudChemCount">0/129</span>
         </div>
     </div>
 
@@ -245,7 +428,7 @@
     <!-- Диалоговое окно с большим анимированным портретом -->
     <div id="dialogueBox" class="fixed bottom-24 sm:bottom-28 left-1/2 -translate-x-1/2 z-30 w-[95%] max-w-2xl hidden">
         <div class="fantasy-panel p-4 sm:p-5 flex flex-col sm:flex-row gap-3 sm:gap-4 items-center sm:items-stretch animate-slide-up max-h-[72vh] overflow-y-auto">
-            <div class="relative shrink-0 w-28 h-28 sm:w-32 sm:h-32 rounded-2xl border-[3px] border-[#8c5527] bg-gradient-to-b from-[#fff2c2] to-[#dbb06b] overflow-hidden shadow-inner flex items-center justify-center">
+            <div id="portraitWrap" class="relative shrink-0 w-28 h-28 sm:w-32 sm:h-32 rounded-2xl border-[3px] border-[#8c5527] bg-gradient-to-b from-[#fff2c2] to-[#dbb06b] overflow-hidden shadow-inner flex items-center justify-center">
                 <canvas id="portraitCanvas" width="160" height="160" class="w-full h-full"></canvas>
             </div>
             <div class="flex-1 flex flex-col justify-between w-full">
@@ -629,8 +812,9 @@ function depthScale(y) {
 
 function resizeCanvas() {
     const dpr = window.devicePixelRatio || 1;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const wrapper = document.getElementById('game-wrapper');
+    const w = wrapper ? wrapper.clientWidth : window.innerWidth;
+    const h = wrapper ? wrapper.clientHeight : window.innerHeight;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2563,9 +2747,38 @@ document.getElementById('soundToggle').onclick = (e) => {
     AudioSys.enabled = !AudioSys.enabled;
     e.target.textContent = AudioSys.enabled ? '🔊' : '🔇';
 };
+const mapToggleBtn = document.getElementById('mapToggleBtn');
+const mapPanelBox = document.getElementById('mapPanelBox');
+if (mapToggleBtn && mapPanelBox) {
+    mapToggleBtn.onclick = () => {
+        mapPanelBox.classList.toggle('collapsed-mobile');
+    };
+}
 document.getElementById('fullscreenBtn').onclick = () => {
     AudioSys.init();
     toggleFullscreen();
+};
+document.getElementById('phonePreviewBtn').onclick = () => {
+    document.body.classList.add('phone-preview', 'phone-landscape');
+    document.body.classList.remove('phone-portrait');
+    setTimeout(resizeCanvas, 60);
+    setTimeout(resizeCanvas, 280);
+};
+document.getElementById('previewPortraitBtn').onclick = () => {
+    document.body.classList.add('phone-portrait');
+    document.body.classList.remove('phone-landscape');
+    setTimeout(resizeCanvas, 60);
+    setTimeout(resizeCanvas, 280);
+};
+document.getElementById('previewLandscapeBtn').onclick = () => {
+    document.body.classList.add('phone-landscape');
+    document.body.classList.remove('phone-portrait');
+    setTimeout(resizeCanvas, 60);
+    setTimeout(resizeCanvas, 280);
+};
+document.getElementById('previewExitBtn').onclick = () => {
+    document.body.classList.remove('phone-preview', 'phone-portrait', 'phone-landscape');
+    setTimeout(resizeCanvas, 60);
 };
 document.getElementById('menuBtn').onclick = () => {
     if (dialogueOpen) closeDialogue();
